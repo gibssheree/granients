@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradient Motion</title>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #2a1a8a; }
+
+  /* The canvas is the whole effect. The CSS gradient is only a fallback
+     shown if WebGL is unavailable. */
+  #bg {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    background: linear-gradient(135deg, #1fd8e8 0%, #2f5bff 28%, #ff1fa8 58%, #35e04f 100%);
+  }
+
+  /* Small control pill: fades out when the pointer is idle. */
+  #ui {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: 999px;
+    background: rgba(12, 10, 28, .42);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, .18);
+    transition: opacity .5s ease;
+    font: 500 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  #ui.idle { opacity: 0; pointer-events: none; }
+  #ui button {
+    appearance: none; border: 0; padding: 0; cursor: pointer;
+    width: 26px; height: 26px; border-radius: 50%;
+    outline: 2px solid transparent; outline-offset: 2px;
+    transition: outline-color .2s ease, transform .2s ease;
+  }
+  #ui button:hover { transform: scale(1.08); }
+  #ui button:focus-visible { outline-color: #fff; }
+  #ui button[aria-pressed="true"] { outline-color: rgba(255, 255, 255, .9); }
+  #ui .sep { width: 1px; height: 18px; background: rgba(255, 255, 255, .22); }
+  #ui #toggle {
+    width: auto; height: 26px; padding: 0 12px; border-radius: 999px;
+    color: #fff; background: rgba(255, 255, 255, .16); font: inherit;
+  }
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<div id="ui" role="group" aria-label="Gradient controls">
+  <!-- palette swatches are injected here -->
+  <span class="sep"></span>
+  <button id="toggle" type="button">Pause</button>
+</div>
+
+<script>
+(() => {
+  // ---------------------------------------------------------------- settings
+  const SPEED = 1;          // overall motion speed (0.5 = calmer, 2 = livelier)
+  const DRIFT = 0.2;        // how far each colour wanders from its home spot
+  const MAX_DPR = 2;        // cap resolution; the gradient is soft, so this is plenty
+
+  // Six colours per palette, in this order of "home" position:
+  // top-left, top-right, mid-left, centre, bottom-left, bottom-right
+  const PALETTES = [
+    { name: 'Aurora', colors: ['#1fd8e8', '#2f5bff', '#7b3bff', '#ff1fa8', '#ff2a6d', '#35e04f'] },
+    { name: 'Sunset', colors: ['#fff1dc', '#ffd29a', '#ff9838', '#ff4f1a', '#ff7a59', '#ffc078'] },
+    { name: 'Pastel', colors: ['#b9a7ff', '#7fd4ff', '#ff9ecf', '#ffd27a', '#a7f0c5', '#c9b6ff'] },
+    { name: 'Deep',   colors: ['#06103a', '#0c3a9a', '#1b54d8', '#3a1a86', '#070b2c', '#1fb9dc'] },
+  ];
+
+  // Home position (x, y from bottom-left, 0..1) and drift rates for each colour.
+  const POINTS = [
+    { x: 0.12, y: 0.90, sx: 0.31, sy: 0.23, ph: 0.0 },
+    { x: 0.90, y: 0.84, sx: 0.22, sy: 0.29, ph: 1.7 },
+    { x: 0.10, y: 0.46, sx: 0.27, sy: 0.19, ph: 3.1 },
+    { x: 0.50, y: 0.50, sx: 0.18, sy: 0.25, ph: 4.4 },
+    { x: 0.20, y: 0.08, sx: 0.24, sy: 0.33, ph: 5.6 },
+    { x: 0.92, y: 0.08, sx: 0.29, sy: 0.21, ph: 2.3 },
+  ];
+
+  // ------------------------------------------------------------------ shader
+  const VERT = `
+    attribute vec2 aPos;
+    void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
+  `;
+
+  const FRAG = `
+    precision highp float;
+    uniform vec2  uRes;
+    uniform float uTime;
+    uniform vec2  uPts[6];
+    uniform vec3  uColors[6];   // linear-light RGB
+
+    // Layered sine warp: bends space so colour boundaries flow like liquid.
+    vec2 warp(vec2 p, float t) {
+      for (int i = 1; i <= 3; i++) {
+        float f = float(i);
+        p += (0.20 / f) * vec2(
+          sin(f * 2.1 * p.y + t * 0.55 + f * 1.7),
+          cos(f * 1.8 * p.x - t * 0.45 + f * 2.3));
+      }
+      return p;
+    }
+
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+    void main() {
+      vec2 uv = gl_FragCoord.xy / uRes;
+      vec2 stretch = vec2(mix(1.0, uRes.x / uRes.y, 0.5), 1.0);
+      vec2 p = warp(uv, uTime);
+
+      // Every colour pulls on the pixel; closer colours pull harder.
+      vec3 acc = vec3(0.0);
+      float total = 0.0;
+      for (int i = 0; i < 6; i++) {
+        vec2 d = (p - uPts[i]) * stretch;
+        float w = 1.0 / pow(dot(d, d) + 0.012, 2.4);
+        acc += uColors[i] * w;
+        total += w;
+      }
+      vec3 col = pow(acc / total, vec3(1.0 / 2.2));
+
+      // Keep the blends between colours vivid instead of greying out.
+      float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = clamp(mix(vec3(lum), col, 1.22), 0.0, 1.0);
+
+      // Tiny static grain so the smooth ramps never show banding.
+      col += (hash(gl_FragCoord.xy) - 0.5) * (2.5 / 255.0);
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  // ------------------------------------------------------------------- setup
+  const canvas = document.getElementById('bg');
+  const ui = document.getElementById('ui');
+  const toggle = document.getElementById('toggle');
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+
+  const hexToLinear = hex => [1, 3, 5].map(i => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
+
+  let paletteIndex = 0;
+  let target = PALETTES[0].colors.map(hexToLinear);
+  let current = target.map(c => c.slice());
+
+  let time = 0;
+  let last = performance.now();
+  let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let uniforms = null;
+
+  if (gl) {
+    const compile = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+
+    // One big triangle covering the screen.
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    uniforms = {
+      res: gl.getUniformLocation(prog, 'uRes'),
+      time: gl.getUniformLocation(prog, 'uTime'),
+      pts: gl.getUniformLocation(prog, 'uPts'),
+      colors: gl.getUniformLocation(prog, 'uColors'),
+    };
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+    const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      if (gl) gl.viewport(0, 0, w, h);
+    }
+  }
+
+  const pts = new Float32Array(12);
+  const cols = new Float32Array(18);
+
+  function draw() {
+    if (!gl) return;
+    resize();
+    POINTS.forEach((p, i) => {
+      pts[i * 2]     = p.x + DRIFT * Math.sin(time * p.sx + p.ph);
+      pts[i * 2 + 1] = p.y + DRIFT * Math.cos(time * p.sy + p.ph * 1.3);
+    });
+    current.forEach((c, i) => cols.set(c, i * 3));
+    gl.uniform2f(uniforms.res, canvas.width, canvas.height);
+    gl.uniform1f(uniforms.time, time);
+    gl.uniform2fv(uniforms.pts, pts);
+    gl.uniform3fv(uniforms.colors, cols);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    if (playing) time += dt * SPEED;
+
+    // Ease the live colours toward the chosen palette.
+    const k = 1 - Math.exp(-dt * 3);
+    for (let i = 0; i < 6; i++)
+      for (let j = 0; j < 3; j++)
+        current[i][j] += (target[i][j] - current[i][j]) * k;
+
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- controls
+  const swatches = PALETTES.map((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.title = p.name;
+    b.setAttribute('aria-label', p.name + ' palette');
+    b.style.background = `conic-gradient(${p.colors.join(', ')}, ${p.colors[0]})`;
+    b.addEventListener('click', () => setPalette(i));
+    ui.insertBefore(b, ui.querySelector('.sep'));
+    return b;
+  });
+
+  function setPalette(i) {
+    paletteIndex = i;
+    target = PALETTES[i].colors.map(hexToLinear);
+    swatches.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+  }
+
+  function setPlaying(on) {
+    playing = on;
+    toggle.textContent = on ? 'Pause' : 'Play';
+  }
+
+  toggle.addEventListener('click', () => setPlaying(!playing));
+
+  addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); setPlaying(!playing); }
+    const n = Number(e.key);
+    if (n >= 1 && n <= PALETTES.length) setPalette(n - 1);
+  });
+
+  let idleTimer;
+  function wake() {
+    ui.classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => { if (!ui.matches(':hover, :focus-within')) ui.classList.add('idle'); }, 2500);
+  }
+  addEventListener('pointermove', wake);
+  addEventListener('pointerdown', wake);
+  addEventListener('keydown', wake);
+  addEventListener('resize', draw);
+
+  setPalette(0);
+  setPlaying(playing);
+  wake();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

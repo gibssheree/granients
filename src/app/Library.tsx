@@ -1,0 +1,335 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BookmarkPlus, ChevronRight, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react';
+import { CATEGORIES } from '@/catalog/spec';
+import type { Fidelity } from '@/engine/types';
+import { COVERAGE, LIBRARY, type LibraryItem } from '@/registry';
+import { applyEntry } from '@/state/actions';
+import { usePrefs } from '@/state/prefs';
+import { applyPreset, deletePreset, renamePreset, usePresets, type UserPreset } from '@/state/presets';
+import { useStudio } from '@/state/store';
+import { IconButton, Segmented, cx } from '@/ui/controls';
+import { cachedThumbnail, thumbnail } from './thumbnails';
+
+const FIDELITY_LABEL: Record<Fidelity, string> = { native: 'Native', variant: 'Variant', approximation: 'Approx.' };
+
+function fidelityTitle(item: LibraryItem): string {
+  const e = item.entry;
+  if (e.fidelity === 'native') return 'Native: has its own renderer.';
+  if (e.fidelity === 'variant') return `Variant of ${e.variantOf ?? 'another style'}: the same renderer with its own settings.`;
+  return `Approximation: ${e.note ?? 'a simplified version of the real technique.'}`;
+}
+
+/** A real render of the entry. Starts rendering only when the card scrolls into view. */
+function Thumb({ id, name }: { id: string; name: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [url, setUrl] = useState<string | null>(() => cachedThumbnail(id));
+
+  useEffect(() => {
+    if (url || !ref.current) return;
+    let alive = true;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        void thumbnail(id).then((u) => alive && setUrl(u));
+      },
+      { rootMargin: '200px' },
+    );
+    io.observe(ref.current);
+    return () => {
+      alive = false;
+      io.disconnect();
+    };
+  }, [id, url]);
+
+  return (
+    <div ref={ref} className="aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-raised ring-1 ring-line">
+      {url && <img src={url} alt="" aria-label={name} draggable={false} className="size-full object-cover" />}
+    </div>
+  );
+}
+
+function Card({ item, active }: { item: LibraryItem; active: boolean }) {
+  const favorite = usePrefs((s) => s.favorites.includes(item.id));
+  const toggleFavorite = usePrefs((s) => s.toggleFavorite);
+  const role = item.entry.role;
+  const isEffect = role === 'effect';
+  const hint =
+    role === 'effect'
+      ? 'Click to add on top of your layers.'
+      : role === 'behaviour'
+        ? 'Click to give the selected layer this motion.'
+        : role === 'direction'
+          ? 'Click to build this composition in place of your layers (undo with ⌘Z).'
+          : 'Click to use for the selected layer.';
+
+  return (
+    <div className="group relative">
+      <button
+        type="button"
+        className={cx('block w-full rounded-[9px] p-[3px] text-left transition-colors hover:bg-hover', active && 'bg-hover')}
+        title={`${item.entry.description}\n\n${hint}`}
+        onClick={() => applyEntry(item.entry, 'replace')}
+      >
+        <div className={cx('rounded-[8px] transition-shadow', active && 'shadow-[0_0_0_1.5px_var(--color-accent)]')}>
+          <Thumb id={item.id} name={item.name} />
+        </div>
+        <div className="flex items-center gap-1 px-[3px] pb-[2px] pt-[5px]">
+          <span className="min-w-0 flex-1 truncate text-[11.5px] text-fg">{item.name}</span>
+          <span className={cx('badge', item.entry.fidelity)} title={fidelityTitle(item)}>
+            {FIDELITY_LABEL[item.entry.fidelity]}
+          </span>
+        </div>
+      </button>
+      <div className="absolute right-[7px] top-[7px] flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+        <IconButton label={favorite ? 'Unstar' : 'Star this style'} small className="!bg-black/55 backdrop-blur" on={favorite} onClick={() => toggleFavorite(item.id)}>
+          <Star size={12} fill={favorite ? 'currentColor' : 'none'} />
+        </IconButton>
+        {!isEffect && role !== 'behaviour' && (
+          <IconButton label={role === 'direction' ? 'Add these layers on top' : 'Add as a new layer'} small className="!bg-black/55 backdrop-blur" onClick={() => applyEntry(item.entry, 'add')}>
+            <Plus size={13} />
+          </IconButton>
+        )}
+      </div>
+      {favorite && (
+        <Star size={11} fill="currentColor" className="pointer-events-none absolute left-[9px] top-[9px] text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)] group-hover:hidden" />
+      )}
+    </div>
+  );
+}
+
+function PresetCard({ preset }: { preset: UserPreset }) {
+  const [renaming, setRenaming] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const layers = preset.layers.length;
+  const use = (mode: 'replace' | 'add') => setNote(applyPreset(preset, mode));
+
+  return (
+    <div className="group relative">
+      <button
+        type="button"
+        className="block w-full rounded-[9px] p-[3px] text-left transition-colors hover:bg-hover"
+        title={preset.kind === 'layer' ? 'Click to use for the selected layer.' : 'Click to replace every layer with this composition.'}
+        onClick={() => use('replace')}
+      >
+        <div className="aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-raised ring-1 ring-line">
+          {preset.url && <img src={preset.url} alt="" draggable={false} className="size-full object-cover" />}
+        </div>
+        <div className="flex items-center gap-1 px-[3px] pb-[2px] pt-[5px]">
+          {renaming ? (
+            <input
+              aria-label="Preset name"
+              className="field !h-[20px] min-w-0 flex-1 !px-1 text-[11.5px]"
+              defaultValue={preset.name}
+              autoFocus
+              onClick={(e) => e.stopPropagation()}
+              onBlur={(e) => {
+                setRenaming(false);
+                void renamePreset(preset.id, e.currentTarget.value);
+              }}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === 'Enter') e.currentTarget.blur();
+                if (e.key === 'Escape') setRenaming(false);
+              }}
+            />
+          ) : (
+            <span className="min-w-0 flex-1 truncate text-[11.5px] text-fg">{preset.name}</span>
+          )}
+          <span className="badge" title={preset.kind === 'layer' ? 'One layer' : `A composition of ${layers} layer${layers === 1 ? '' : 's'}`}>
+            {preset.kind === 'layer' ? 'Layer' : `${layers} layer${layers === 1 ? '' : 's'}`}
+          </span>
+        </div>
+      </button>
+      {note && (
+        <div className="px-1 pb-1 text-[10.5px] leading-snug text-danger" role="status">
+          {note}
+        </div>
+      )}
+      <div className="absolute right-[7px] top-[7px] flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+        <IconButton label="Rename" small className="!bg-black/55 backdrop-blur" onClick={() => setRenaming(true)}>
+          <Pencil size={12} />
+        </IconButton>
+        <IconButton
+          label="Delete preset"
+          small
+          className="!bg-black/55 backdrop-blur"
+          onClick={() => {
+            if (confirm(`Delete the preset “${preset.name}”? This cannot be undone.`)) void deletePreset(preset.id);
+          }}
+        >
+          <Trash2 size={12} />
+        </IconButton>
+        <IconButton label={preset.kind === 'layer' ? 'Add as a new layer' : 'Add these layers on top'} small className="!bg-black/55 backdrop-blur" onClick={() => use('add')}>
+          <Plus size={13} />
+        </IconButton>
+      </div>
+    </div>
+  );
+}
+
+function MinePanel({ query }: { query: string }) {
+  const presets = usePresets((s) => s.presets);
+  const loaded = usePresets((s) => s.loaded);
+  const error = usePresets((s) => s.error);
+  const q = query.trim().toLowerCase();
+  const shown = presets.filter((p) => !q || p.name.toLowerCase().includes(q));
+  const groups = [
+    { key: 'composition', title: 'Compositions', items: shown.filter((p) => p.kind === 'composition') },
+    { key: 'layer', title: 'Layers', items: shown.filter((p) => p.kind === 'layer') },
+  ].filter((g) => g.items.length);
+
+  if (error) return <div className="px-2 py-8 text-center text-danger">{error}</div>;
+  if (!loaded) return null;
+  if (presets.length === 0)
+    return (
+      <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-fg-3">
+        <BookmarkPlus size={18} />
+        <span>Save a layer or a whole composition with the bookmark button above the layer list. Your presets are kept on this device.</span>
+      </div>
+    );
+  if (groups.length === 0) return <div className="px-2 py-8 text-center text-fg-3">No preset matches “{query.trim()}”.</div>;
+  return (
+    <>
+      {groups.map((g) => (
+        <section key={g.key} className="pt-1">
+          <div className="flex h-[28px] items-center px-1">
+            <span className="section-title flex-1 !text-fg-2">{g.title}</span>
+            <span className="text-[10.5px] tabular-nums text-fg-3">{g.items.length}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-x-1 gap-y-1.5 pb-2 pt-1">
+            {g.items.map((p) => (
+              <PresetCard key={p.id} preset={p} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
+type Filter = 'all' | 'favorites' | 'recent' | 'mine';
+
+export function Library() {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const favorites = usePrefs((s) => s.favorites);
+  const recents = usePrefs((s) => s.recents);
+  const collapsed = usePrefs((s) => s.collapsed);
+  const setPrefs = usePrefs((s) => s.set);
+  const activeEntry = useStudio((s) => s.project.layers.find((l) => l.id === s.selectedId)?.entryId ?? null);
+
+  useEffect(() => {
+    if (filter === 'mine' && !usePresets.getState().loaded) void usePresets.getState().refresh();
+  }, [filter]);
+
+  const groups = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const matches = (item: LibraryItem) =>
+      !q || item.name.toLowerCase().includes(q) || item.entry.description.toLowerCase().includes(q) || (item.entry.variantOf ?? '').toLowerCase().includes(q);
+    let pool = LIBRARY.filter(matches);
+    if (filter === 'mine') return [];
+    if (filter === 'favorites') pool = pool.filter((i) => favorites.includes(i.id));
+    if (filter === 'recent') {
+      pool = recents.flatMap((id) => pool.filter((i) => i.id === id));
+      return pool.length ? [{ key: 'recent', title: 'Recently used', total: pool.length, items: pool }] : [];
+    }
+    return CATEGORIES.map((cat) => ({
+      key: cat.key,
+      title: cat.title,
+      total: cat.items.length,
+      items: pool.filter((i) => i.category === cat.key),
+    })).filter((g) => g.items.length > 0);
+  }, [query, filter, favorites, recents]);
+
+  const empty =
+    filter === 'favorites' && favorites.length === 0
+      ? 'Star a style to keep it here.'
+      : filter === 'recent' && recents.length === 0
+        ? 'Styles you use will appear here.'
+        : `No built style matches “${query.trim()}”.`;
+
+  return (
+    <aside aria-label="Style library" className="flex h-full w-[272px] flex-none flex-col border-r border-line bg-panel">
+      <div className="flex flex-col gap-2 p-2.5 pb-2">
+        <div className="relative">
+          <Search size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-fg-3" />
+          <input
+            id="library-search"
+            aria-label="Search styles"
+            placeholder="Search styles"
+            className="field !h-[28px] !pl-7 !pr-7 placeholder:text-fg-3"
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === 'Escape') {
+                setQuery('');
+                e.currentTarget.blur();
+              }
+            }}
+          />
+          {query && (
+            <IconButton label="Clear search" small className="absolute right-[3px] top-[3px]" onClick={() => setQuery('')}>
+              <X size={12} />
+            </IconButton>
+          )}
+        </div>
+        <Segmented<Filter>
+          label="Show"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'favorites', label: 'Starred' },
+            { value: 'recent', label: 'Recent' },
+            { value: 'mine', label: 'Mine', title: 'Presets you saved' },
+          ]}
+        />
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        {filter === 'mine' && <MinePanel query={query} />}
+        {filter !== 'mine' && groups.length === 0 && <div className="px-2 py-8 text-center text-fg-3">{empty}</div>}
+        {filter !== 'mine' && groups.map((g) => {
+          const closed = !!collapsed[g.key] && !query && filter === 'all';
+          return (
+            <section key={g.key} className="pt-1">
+              <button
+                type="button"
+                aria-expanded={!closed}
+                className="flex h-[28px] w-full items-center gap-1 rounded-[6px] px-1 text-left hover:bg-hover"
+                onClick={() => setPrefs({ collapsed: { ...collapsed, [g.key]: !collapsed[g.key] } })}
+              >
+                <ChevronRight size={12} className={cx('flex-none text-fg-3 transition-transform', !closed && 'rotate-90')} />
+                <span className="section-title flex-1 truncate !text-fg-2">{g.title}</span>
+                <span className="text-[10.5px] tabular-nums text-fg-3" title={`${g.items.length} shown of ${g.total} in the full library`}>
+                  {g.key === 'recent' ? g.items.length : `${g.items.length} / ${g.total}`}
+                </span>
+              </button>
+              {!closed && (
+                <div className="grid grid-cols-2 gap-x-1 gap-y-1.5 pb-2 pt-1">
+                  {g.items.map((item) => (
+                    <Card key={item.id} item={item} active={item.id === activeEntry} />
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
+
+      <div className="flex-none border-t border-line px-3 py-2" title="Styles are added pack by pack. Only finished, tested styles are listed.">
+        <div className="flex items-center justify-between text-[11px] text-fg-3">
+          <span>
+            <span className="tabular-nums text-fg-2">{COVERAGE.built}</span> of {COVERAGE.total} styles built
+          </span>
+          <span className="tabular-nums">{Math.round((COVERAGE.built / COVERAGE.total) * 100)}%</span>
+        </div>
+        <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-active">
+          <div className="h-full rounded-full bg-fg-3" style={{ width: `${(COVERAGE.built / COVERAGE.total) * 100}%` }} />
+        </div>
+      </div>
+    </aside>
+  );
+}
