@@ -66,6 +66,9 @@ interface SliderProps {
 export function Slider({ label, value, min, max, step, onChange, onBegin, onEnd, onReset, track, disabled }: SliderProps) {
   const inner = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
+  const [active, setActive] = useState(false);
+  const s0 = step ?? (max - min) / 200;
+  const decimals = Math.min(3, Math.max(0, Math.ceil(-Math.log10(s0) - 1e-9)));
   const t = max > min ? clamp((value - min) / (max - min), 0, 1) : 0;
 
   const snap = useCallback(
@@ -103,13 +106,15 @@ export function Slider({ label, value, min, max, step, onChange, onBegin, onEnd,
       aria-valuemax={max}
       aria-valuenow={value}
       aria-disabled={disabled}
-      className={cx('group relative h-[20px] min-w-0 flex-1 touch-none px-[6px]', disabled ? 'opacity-40' : 'cursor-ew-resize')}
+      data-active={active}
+      className={cx('slider group relative h-[20px] min-w-0 flex-1 touch-none px-[6px]', disabled ? 'opacity-40' : 'cursor-ew-resize')}
       onKeyDown={disabled ? undefined : onKeyDown}
       onDoubleClick={disabled ? undefined : onReset}
       onPointerDown={(e) => {
         if (disabled || e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         dragging.current = true;
+        setActive(true);
         onBegin?.();
         fromPointer(e);
       }}
@@ -117,11 +122,13 @@ export function Slider({ label, value, min, max, step, onChange, onBegin, onEnd,
       onPointerUp={() => {
         if (!dragging.current) return;
         dragging.current = false;
+        setActive(false);
         onEnd?.();
       }}
       onPointerCancel={() => {
         if (!dragging.current) return;
         dragging.current = false;
+        setActive(false);
         onEnd?.();
       }}
     >
@@ -130,15 +137,20 @@ export function Slider({ label, value, min, max, step, onChange, onBegin, onEnd,
           className={cx('absolute top-1/2 -translate-y-1/2 overflow-hidden rounded-full', track ? '-inset-x-[6px] h-[10px]' : 'inset-x-0 h-[3px] bg-active')}
           style={track ? { background: track } : undefined}
         >
-          {!track && <div className="h-full bg-fg-3 transition-colors group-hover:bg-fg-2" style={{ width: `${t * 100}%` }} />}
+          {!track && <div className="slider-fill h-full" style={{ width: `${t * 100}%` }} />}
         </div>
         <div
           className={cx(
-            'absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-fg shadow-[0_0_0_1px_rgb(0_0_0/0.35),0_1px_3px_rgb(0_0_0/0.5)]',
+            'slider-thumb absolute top-1/2 rounded-full bg-fg shadow-[0_0_0_1px_rgb(0_0_0/0.35),0_1px_3px_rgb(0_0_0/0.5)]',
             track ? 'size-[12px] ring-2 ring-white' : 'size-[10px]',
           )}
           style={track ? { left: `${t * 100}%`, background: 'transparent' } : { left: `${t * 100}%` }}
         />
+        {!track && (
+          <div aria-hidden className="slider-bubble pointer-events-none absolute bottom-full mb-[5px] rounded-[5px] bg-fg px-1.5 py-[1px] text-[10.5px] font-semibold tabular-nums text-bg" style={{ left: `${t * 100}%` }}>
+            {Number(value.toFixed(decimals))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -219,9 +231,10 @@ export function Toggle({ label, checked, onChange, disabled }: { label: string; 
       title={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={cx('relative h-[16px] w-[28px] flex-none rounded-full transition-colors', checked ? 'bg-accent' : 'bg-active', disabled && 'opacity-40')}
+      data-on={checked}
+      className={cx('toggle relative h-[16px] w-[28px] flex-none rounded-full', disabled && 'opacity-40')}
     >
-      <span className={cx('absolute top-[2px] size-[12px] rounded-full bg-white shadow transition-[left]', checked ? 'left-[14px]' : 'left-[2px]')} />
+      <span className="toggle-knob absolute left-[2px] top-[2px] h-[12px] w-[12px] rounded-full bg-white shadow" />
     </button>
   );
 }
@@ -229,8 +242,27 @@ export function Toggle({ label, checked, onChange, disabled }: { label: string; 
 /* ---------------------------------------------------------------- segmented */
 
 export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string; title?: string }[]; onChange(v: T): void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+  const index = options.findIndex((o) => o.value === value);
+
+  // The highlight slides to the chosen option instead of jumping.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => {
+      const button = el.children[index + 1] as HTMLElement | undefined;
+      setPill(button ? { left: button.offsetLeft, width: button.offsetWidth } : null);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [index, options.length]);
+
   return (
-    <div role="radiogroup" aria-label={label} className="flex min-w-0 flex-1 rounded-[7px] bg-raised p-[2px]">
+    <div ref={box} role="radiogroup" aria-label={label} className="relative flex min-w-0 flex-1 rounded-[7px] bg-raised p-[2px]">
+      <span aria-hidden className="segmented-pill absolute bottom-[2px] top-[2px] rounded-[5px] bg-active shadow-[0_0_0_1px_var(--color-line-2)]" style={pill ? { transform: `translateX(${pill.left}px)`, width: pill.width, left: 0 } : { opacity: 0 }} />
       {options.map((o) => (
         <button
           key={o.value}
@@ -239,10 +271,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
           aria-checked={o.value === value}
           title={o.title}
           onClick={() => onChange(o.value)}
-          className={cx(
-            'h-[22px] min-w-0 flex-1 truncate rounded-[5px] px-1.5 text-[11.5px] font-medium transition-colors',
-            o.value === value ? 'bg-active text-fg shadow-[0_0_0_1px_var(--color-line-2)]' : 'text-fg-2 hover:text-fg',
-          )}
+          className={cx('segmented-option relative h-[22px] min-w-0 flex-1 truncate rounded-[5px] px-1.5 text-[11.5px] font-medium', o.value === value ? 'text-fg' : 'text-fg-2 hover:text-fg')}
         >
           {o.label}
         </button>
@@ -271,11 +300,24 @@ interface PopoverProps {
   children: ReactNode;
 }
 
-export function Popover({ open, onClose, anchor, placement = 'bottom-start', className, style, menu, label, children }: PopoverProps) {
+export function Popover(props: PopoverProps) {
+  // Stay on screen for a moment after closing, so the popover can fade out.
+  const [present, setPresent] = useState(props.open);
+  useEffect(() => {
+    if (props.open) return setPresent(true);
+    const t = setTimeout(() => setPresent(false), 130);
+    return () => clearTimeout(t);
+  }, [props.open]);
+  if (!props.open && !present) return null;
+  return <PopoverBody {...props} closing={!props.open} />;
+}
+
+function PopoverBody({ open: requested, closing, onClose, anchor, placement = 'bottom-start', className, style, menu, label, children }: PopoverProps & { closing: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; origin: string } | null>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  const open = requested || closing;
 
   useLayoutEffect(() => {
     if (!open) return setPos(null);
@@ -301,7 +343,12 @@ export function Popover({ open, onClose, anchor, placement = 'bottom-start', cla
       // Flip vertically if there is no room, then keep fully on screen.
       if (top + h > innerHeight - 8 && placement.startsWith('bottom') && a.top - h - gap > 8) top = a.top - h - gap;
       if (left < 8 && placement === 'left-start') left = a.right + gap;
-      setPos({ left: clamp(left, 8, Math.max(8, innerWidth - w - 8)), top: clamp(top, 8, Math.max(8, innerHeight - h - 8)) });
+      const x = clamp(left, 8, Math.max(8, innerWidth - w - 8));
+      const y = clamp(top, 8, Math.max(8, innerHeight - h - 8));
+      // Grow out of the button that opened it.
+      const ox = clamp(a.left + a.width / 2 - x, 0, w);
+      const oy = clamp(a.top + a.height / 2 - y, 0, h);
+      setPos({ left: x, top: y, origin: `${ox}px ${oy}px` });
     };
     place();
     addEventListener('resize', place);
@@ -309,7 +356,7 @@ export function Popover({ open, onClose, anchor, placement = 'bottom-start', cla
   }, [open, anchor, placement]);
 
   useEffect(() => {
-    if (!open || !ref.current) return;
+    if (!requested || !ref.current) return;
     const el = ref.current;
     popoverStack.push(el);
     const onDown = (e: PointerEvent) => {
@@ -332,14 +379,12 @@ export function Popover({ open, onClose, anchor, placement = 'bottom-start', cla
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('keydown', onKey, true);
     };
-  }, [open, anchor]);
+  }, [requested, anchor]);
 
   useEffect(() => {
     if (!open || !pos || !menu) return;
     ref.current?.querySelector<HTMLElement>('[role=menuitem]:not(:disabled)')?.focus();
   }, [open, pos !== null, menu]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (!open) return null;
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (!menu || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
@@ -355,8 +400,9 @@ export function Popover({ open, onClose, anchor, placement = 'bottom-start', cla
       role={menu ? 'menu' : 'dialog'}
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cx('surface fixed z-50 max-h-[calc(100vh-16px)] overflow-auto p-1.5', className)}
-      style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden', ...style }}
+      data-closing={closing}
+      className={cx('surface popover fixed z-50 max-h-[calc(100vh-16px)] overflow-auto p-1.5', className)}
+      style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden', transformOrigin: pos?.origin, ...style }}
     >
       {children}
     </div>,
@@ -388,6 +434,13 @@ export const MenuLabel = ({ children }: { children: ReactNode }) => <div classNa
 
 export function Dialog({ open, onClose, label, className, children }: { open: boolean; onClose(): void; label: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Keep the content while the dialog animates closed.
+  const [present, setPresent] = useState(open);
+  useEffect(() => {
+    if (open) return setPresent(true);
+    const t = setTimeout(() => setPresent(false), 280);
+    return () => clearTimeout(t);
+  }, [open]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -406,7 +459,7 @@ export function Dialog({ open, onClose, label, className, children }: { open: bo
       }}
       className={cx('surface m-auto max-h-[min(720px,calc(100vh-32px))] max-w-[calc(100vw-24px)] overflow-hidden p-0 text-fg', className)}
     >
-      {open && children}
+      {(open || present) && children}
     </dialog>
   );
 }

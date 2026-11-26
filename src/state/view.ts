@@ -17,6 +17,10 @@ interface ViewState {
   loadingEntry: string | null;
   /** A download of style code that failed (offline, for example). */
   loadError: string | null;
+  /** Bumped just before a big change to the picture, so the canvas can cross-fade into it. */
+  crossfade: number;
+  /** True for a moment after a zoom button: the artwork eases to its new size instead of jumping. */
+  easeZoom: boolean;
   set(patch: Partial<Omit<ViewState, 'set'>>): void;
 }
 
@@ -32,8 +36,24 @@ export const useView = create<ViewState>()((set) => ({
   drawer: 'none',
   loadingEntry: null,
   loadError: null,
+  crossfade: 0,
+  easeZoom: false,
   set: (patch) => set(patch),
 }));
 
 export const ZOOM_MIN = 0.05;
 export const ZOOM_MAX = 8;
+
+/** Ask the canvas to keep the current picture for a moment and fade it into what comes next. Call before the change. */
+export function crossfadeNext() {
+  const view = useView.getState();
+  view.set({ crossfade: view.crossfade + 1 });
+}
+
+let easeTimer: ReturnType<typeof setTimeout> | undefined;
+/** Zoom or fit with an eased transition (buttons and keys; wheel and pinch stay direct). */
+export function zoomTo(patch: Pick<Partial<ViewState>, 'zoom' | 'panX' | 'panY'>) {
+  clearTimeout(easeTimer);
+  useView.getState().set({ ...patch, easeZoom: true });
+  easeTimer = setTimeout(() => useView.getState().set({ easeZoom: false }), 320);
+}

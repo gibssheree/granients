@@ -95,7 +95,7 @@ export function Timeline() {
             clock.toggle();
           }}
         >
-          {playing ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" className="translate-x-px" />}
+          {playing ? <Pause key="pause" size={14} fill="currentColor" className="icon-pop" /> : <Play key="play" size={14} fill="currentColor" className="icon-pop translate-x-px" />}
         </IconButton>
         <IconButton label="Next frame (→)" onClick={() => clock.step(1, fps, duration)}>
           <StepForward size={14} />

@@ -5,6 +5,7 @@ import { inputs } from './inputs';
 import { clock } from '@/state/clock';
 import { QUALITY, renderScale, usePrefs } from '@/state/prefs';
 import { useStudio } from '@/state/store';
+import { useView } from '@/state/view';
 
 const MAX_PREVIEW_SIDE = 4096;
 
@@ -24,6 +25,16 @@ class Stage {
   set pointer(pos: Vec2) {
     inputs.movePointer(pos);
   }
+
+  /**
+   * Auto quality: how much of the display's resolution the preview draws (0.35–1). Lowered while
+   * frames come too slowly during playback, raised again when there is room. Exports ignore it.
+   */
+  autoScale = 1;
+  private meter = { frames: 0, seconds: 0, fast: 0, renderedLast: false };
+
+  /** An overlay the size of the preview, used to fade the last picture into the next. Set by CanvasStage. */
+  fadeCanvas: HTMLCanvasElement | null = null;
 
   private raf = 0;
   private last = 0;
@@ -90,7 +101,12 @@ class Stage {
       if (s.project.layers !== prev.project.layers) this.engine?.prune(new Set(s.project.layers.map((l) => l.id)));
     });
     const unPrefs = usePrefs.subscribe((s, prev) => {
-      if (s.quality !== prev.quality) this.dirty = true;
+      if (s.quality === prev.quality) return;
+      this.dirty = true;
+      if (s.quality === 'auto') this.setAutoScale(1);
+    });
+    const unView = useView.subscribe((s, prev) => {
+      if (s.crossfade !== prev.crossfade) this.crossfade();
     });
     const resize = new ResizeObserver(() => (this.dirty = true));
     resize.observe(canvas);
@@ -114,6 +130,7 @@ class Stage {
       () => canvas.removeEventListener('webglcontextrestored', onRestored),
       unStudio,
       unPrefs,
+      unView,
       () => resize.disconnect(),
       () => inView.disconnect(),
       () => document.removeEventListener('visibilitychange', onVisibility),
@@ -139,6 +156,34 @@ class Stage {
     this.dirty = true;
   }
 
+  /**
+   * Called just before a big change (a new style, a re-roll): keep the current picture on an
+   * overlay and fade it out over the new one. The preview canvas only holds its picture during the
+   * frame it was drawn in, so the current state is drawn again here and copied straight away.
+   */
+  private crossfade() {
+    const { canvas, engine, fadeCanvas: fade } = this;
+    if (!canvas || !engine || !fade || this.holds > 0 || this.lost || !this.visible || canvas.width < 2) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const { project } = useStudio.getState();
+    engine.render(project, { width: canvas.width, height: canvas.height, time: clock.time, inputs, quality: this.qualityHint(), catchUpMs: 12 });
+    if (fade.width !== canvas.width || fade.height !== canvas.height) {
+      fade.width = canvas.width;
+      fade.height = canvas.height;
+    }
+    const ctx = fade.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, fade.width, fade.height);
+    ctx.drawImage(canvas, 0, 0);
+    fade.style.transition = 'none';
+    fade.style.opacity = '1';
+    void fade.offsetWidth;
+    requestAnimationFrame(() => {
+      fade.style.transition = 'opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)';
+      fade.style.opacity = '0';
+    });
+  }
+
   private holds = 0;
 
   /**
@@ -160,7 +205,7 @@ class Stage {
   /** Match the backing store to the displayed size and quality. Returns the render size. */
   private resize(): { width: number; height: number } {
     const canvas = this.canvas!;
-    const scale = renderScale(usePrefs.getState().quality, devicePixelRatio || 1);
+    const scale = renderScale(usePrefs.getState().quality, devicePixelRatio || 1, this.autoScale);
     const max = Math.min(MAX_PREVIEW_SIDE, this.engine!.ctx.maxTextureSize);
     let width = Math.max(2, Math.round(canvas.clientWidth * scale));
     let height = Math.max(2, Math.round(canvas.clientHeight * scale));
@@ -196,8 +241,12 @@ class Stage {
     inputs.tick();
     // Keep drawing for a moment after input so interactive motion and its springs can settle.
     const interacting = performance.now() - inputs.lastEvent < 2500;
-    if (!moved && !this.dirty && !clock.dirty && !interacting) return;
+    if (!moved && !this.dirty && !clock.dirty && !interacting) {
+      this.meter.renderedLast = false;
+      return;
+    }
     if (this.canvas.clientWidth === 0 || this.canvas.clientHeight === 0) return;
+    if (moved) this.measure(dt);
 
     const { width, height } = this.resize();
     // A simulation that is far behind (after a seek or on first show) catches up over a few frames.
@@ -206,12 +255,50 @@ class Stage {
       height,
       time: clock.time,
       inputs,
-      quality: QUALITY[usePrefs.getState().quality].hint,
+      quality: this.qualityHint(),
       catchUpMs: 12,
     });
     this.dirty = pending;
     clock.dirty = false;
   };
+
+  private qualityHint(): number {
+    const q = usePrefs.getState().quality;
+    return q === 'auto' && this.autoScale < 0.6 ? 0.5 : QUALITY[q].hint;
+  }
+
+  private setAutoScale(v: number) {
+    if (Math.abs(v - this.autoScale) < 0.001) return;
+    this.autoScale = v;
+    this.dirty = true;
+    this.notify();
+  }
+
+  /**
+   * Auto quality: over each stretch of 30 played frames, step the resolution down if frames came
+   * slower than about 38 a second, and back up after three stretches faster than about 54.
+   */
+  private measure(dt: number) {
+    const m = this.meter;
+    const counted = m.renderedLast;
+    m.renderedLast = true;
+    if (!counted || usePrefs.getState().quality !== 'auto' || dt <= 0) return;
+    m.frames++;
+    m.seconds += dt;
+    if (m.frames < 30) return;
+    const average = m.seconds / m.frames;
+    m.frames = 0;
+    m.seconds = 0;
+    if (average > 1 / 38 && this.autoScale > 0.36) {
+      m.fast = 0;
+      this.setAutoScale(Math.max(0.35, this.autoScale * 0.82));
+    } else if (average < 1 / 54 && this.autoScale < 1) {
+      if (++m.fast >= 3) {
+        m.fast = 0;
+        this.setAutoScale(Math.min(1, this.autoScale * 1.12));
+      }
+    } else m.fast = 0;
+  }
 }
 
 export const stage = new Stage();

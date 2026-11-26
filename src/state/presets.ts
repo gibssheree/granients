@@ -5,6 +5,7 @@ import { ensureRenderers, isEffectRenderer } from '@/registry';
 import { deletePresetRecord, listPresetRecords, putPresetRecord, type StoredPreset } from './persistence';
 import { reviveLayers } from './project';
 import { useStudio } from './store';
+import { crossfadeNext } from './view';
 
 /**
  * The user's own presets: a single layer, or a whole composition. Kept in IndexedDB on this device,
@@ -82,6 +83,7 @@ export async function applyPreset(preset: StoredPreset, mode: 'replace' | 'add')
   if (fresh.length === 0) return warning ?? 'This preset is empty.';
   const store = useStudio.getState();
   const { selectedId } = store;
+  crossfadeNext();
   store.edit((p) => {
     const layers = [...p.layers];
     const at = layers.findIndex((l) => l.id === selectedId);

@@ -3,7 +3,7 @@ import { duplicateLayer, moveLayer, randomize, removeLayer } from '@/state/actio
 import { clock } from '@/state/clock';
 import { saveNow } from '@/state/persistence';
 import { useStudio } from '@/state/store';
-import { useView, ZOOM_MAX, ZOOM_MIN } from '@/state/view';
+import { useView, zoomTo, ZOOM_MAX, ZOOM_MIN } from '@/state/view';
 
 export const SHORTCUTS: { keys: string; action: string }[] = [
   { keys: 'Space', action: 'Play or pause' },
@@ -31,7 +31,7 @@ const isTyping = (target: EventTarget | null) => {
 export function zoomBy(factor: number) {
   const v = useView.getState();
   const current = v.zoom === 'fit' ? currentFitZoom : v.zoom;
-  v.set({ zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current * factor)), ...(v.zoom === 'fit' ? { panX: 0, panY: 0 } : {}) });
+  zoomTo({ zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current * factor)), ...(v.zoom === 'fit' ? { panX: 0, panY: 0 } : {}) });
 }
 
 /** The stage reports its fit zoom here so keyboard zoom can start from it. */
@@ -118,10 +118,10 @@ export function useShortcuts() {
           if (studio.selectedId) moveLayer(studio.selectedId, index + 1);
           break;
         case '0':
-          view.set({ zoom: 'fit', panX: 0, panY: 0 });
+          zoomTo({ zoom: 'fit', panX: 0, panY: 0 });
           break;
         case '1':
-          view.set({ zoom: 1, panX: 0, panY: 0 });
+          zoomTo({ zoom: 1, panX: 0, panY: 0 });
           break;
         case '=':
         case '+':

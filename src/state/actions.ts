@@ -3,7 +3,7 @@ import { randomSeed, uid } from '@/engine/rng';
 import type { ParamMotion } from '@/engine/motion';
 import type { Adjustments, Entry, Layer, Palette, ParamValue, Project } from '@/engine/types';
 import { ensureEntry, getEntry, getGenerator, isEffectRenderer } from '@/registry';
-import { useView } from './view';
+import { crossfadeNext, useView } from './view';
 import { layersFromEntry } from './project';
 import { usePrefs } from './prefs';
 import { useStudio } from './store';
@@ -203,6 +203,7 @@ function applyBehaviour(entry: Entry) {
  * layers on top of what is there.
  */
 function applyDirection(entry: Entry, fresh: Layer[], mode: 'replace' | 'add') {
+  crossfadeNext();
   edit((p) => {
     if (mode === 'add') return { ...p, layers: [...p.layers, ...fresh] };
     const kept = p.layers.filter((l) => l.locked);
@@ -251,6 +252,7 @@ function applyLoadedEntry(entry: Entry, mode: 'replace' | 'add') {
   const { selectedId } = useStudio.getState();
   const selectId = entry.role === 'effect' ? fresh[fresh.length - 1].id : fresh[0].id;
 
+  crossfadeNext();
   edit((p) => {
     const layers = [...p.layers];
     const at = layers.findIndex((l) => l.id === selectedId);
@@ -278,6 +280,7 @@ function applyLoadedEntry(entry: Entry, mode: 'replace' | 'add') {
 export function randomize(scope: RandomScope, everyLayer = false) {
   const { selectedId } = useStudio.getState();
   const base = randomSeed();
+  crossfadeNext();
   edit((p) => {
     const targets = everyLayer || !selectedId ? p.layers.map((l) => l.id) : [selectedId];
     let i = 0;
@@ -297,6 +300,7 @@ export function variationOf(layer: Layer, scope: RandomScope, seed: number): Lay
 }
 
 export function replaceLayer(id: string, next: Layer) {
+  crossfadeNext();
   edit((p) => mapLayer(p, id, () => ({ ...next, id })));
 }
 

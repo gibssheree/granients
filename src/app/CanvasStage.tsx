@@ -6,7 +6,7 @@ import { setCanvas, setParam } from '@/state/actions';
 import { usePrefs } from '@/state/prefs';
 import { SIZE_PRESETS } from '@/state/project';
 import { useStudio } from '@/state/store';
-import { useView, ZOOM_MAX, ZOOM_MIN } from '@/state/view';
+import { useView, zoomTo, ZOOM_MAX, ZOOM_MIN } from '@/state/view';
 import { IconButton, MenuItem, MenuLabel, MenuSeparator, NumberField, Popover, Segmented, Slider, usePopover, cx } from '@/ui/controls';
 import { CodePanel } from './Inspector';
 import { inputs, type InputMode } from './inputs';
@@ -283,7 +283,6 @@ function SizeMenu() {
 
 function ZoomMenu({ zoom }: { zoom: number }) {
   const mode = useView((s) => s.zoom);
-  const set = useView((s) => s.set);
   const pop = usePopover();
   return (
     <div className="flex items-center">
@@ -300,7 +299,7 @@ function ZoomMenu({ zoom }: { zoom: number }) {
         <MenuItem
           hint={<span className="kbd">0</span>}
           onClick={() => {
-            set({ zoom: 'fit', panX: 0, panY: 0 });
+            zoomTo({ zoom: 'fit', panX: 0, panY: 0 });
             pop.close();
           }}
         >
@@ -311,7 +310,7 @@ function ZoomMenu({ zoom }: { zoom: number }) {
             key={z}
             hint={z === 1 ? <span className="kbd">1</span> : undefined}
             onClick={() => {
-              set({ zoom: z, panX: 0, panY: 0 });
+              zoomTo({ zoom: z, panX: 0, panY: 0 });
               pop.close();
             }}
           >
@@ -426,6 +425,7 @@ function InputsMenu() {
 export function CanvasStage() {
   const wrap = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fadeRef = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const canvas = useStudio((s) => s.project.canvas);
   const view = useView();
@@ -435,8 +435,12 @@ export function CanvasStage() {
   useSyncExternalStore(stage.subscribe, stage.getVersion);
 
   useEffect(() => {
+    stage.fadeCanvas = fadeRef.current;
     stage.attach(canvasRef.current!);
-    return () => stage.detach();
+    return () => {
+      stage.detach();
+      stage.fadeCanvas = null;
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -535,7 +539,7 @@ export function CanvasStage() {
         ref={wrap}
         className={cx('relative min-h-0 flex-1 touch-none overflow-hidden', view.zoom !== 'fit' && 'cursor-grab active:cursor-grabbing')}
         onDoubleClick={(e) => {
-          if (e.target === e.currentTarget) view.set({ zoom: 'fit', panX: 0, panY: 0 });
+          if (e.target === e.currentTarget) zoomTo({ zoom: 'fit', panX: 0, panY: 0 });
         }}
         onPointerDownCapture={(e) => {
           if (e.pointerType !== 'touch') return;
@@ -580,7 +584,7 @@ export function CanvasStage() {
         onPointerCancel={() => (pan.current = null)}
       >
         <div
-          className={cx('absolute', canvas.transparent && 'checker', !view.preview && 'shadow-[0_0_0_1px_var(--color-line-2),0_18px_60px_rgb(0_0_0/0.55)]')}
+          className={cx('absolute', view.easeZoom && 'ease-zoom', canvas.transparent && 'checker', !view.preview && 'shadow-[0_0_0_1px_var(--color-line-2),0_18px_60px_rgb(0_0_0/0.55)]')}
           style={{ left, top, width: cssW, height: cssH }}
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
@@ -611,6 +615,7 @@ export function CanvasStage() {
           onPointerCancel={() => (gesture.current = null)}
         >
           <canvas ref={canvasRef} className="block size-full" aria-label="Artwork preview" />
+          <canvas ref={fadeRef} aria-hidden className="pointer-events-none absolute inset-0 size-full opacity-0" />
           {stage.unavailable && <VectorFallback width={cssW} height={cssH} />}
           {!view.preview && <Guides grid={showGrid} safe={showSafeArea} />}
           {!view.preview && <Handles width={cssW} height={cssH} />}

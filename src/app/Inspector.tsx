@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { BookmarkPlus, ChevronRight, Copy, Dices, Eye, EyeOff, GripVertical, Lock, LockOpen, RotateCcw, SkipBack, Trash2 } from 'lucide-react';
+import { BookmarkPlus, Copy, Dices, Eye, EyeOff, GripVertical, Lock, LockOpen, RotateCcw, SkipBack, Trash2 } from 'lucide-react';
 import { CATALOG_BY_ID } from '@/catalog/spec';
 import { scatterPoints } from '@/engine/randomize';
 import { createRng, randomSeed } from '@/engine/rng';
@@ -26,6 +26,8 @@ import { useStudio } from '@/state/store';
 import { useView } from '@/state/view';
 import { clock } from '@/state/clock';
 import { CodeEditor } from '@/ui/CodeEditor';
+import { Chevron, Collapse, Section } from '@/ui/Collapse';
+import { usePrefs } from '@/state/prefs';
 import { MotionButton, usePlayhead } from '@/ui/MotionEditor';
 import { ColorSwatch } from '@/ui/ColorPicker';
 import { PaletteEditor } from '@/ui/PaletteEditor';
@@ -260,11 +262,20 @@ function LayersPanel() {
   const selectedId = useStudio((s) => s.selectedId);
   const select = useStudio((s) => s.select);
   const selected = layers.find((l) => l.id === selectedId);
+  const listOpen = usePrefs((s) => !s.closedSections.layers);
+  const toggleList = () => {
+    const { closedSections, set } = usePrefs.getState();
+    set({ closedSections: { ...closedSections, layers: listOpen } });
+  };
 
   return (
     <section aria-label="Layers" className="flex-none border-b border-line p-2.5 pb-3">
-      <div className="flex h-[22px] items-center justify-between gap-1 px-1">
-        <span className="section-title flex-1">Layers</span>
+      <div className="flex h-[24px] items-center justify-between gap-1">
+        <button type="button" aria-expanded={listOpen} className="section-toggle flex h-[24px] min-w-0 flex-1 items-center gap-1.5 rounded-[6px] px-1.5 text-left" onClick={toggleList}>
+          <Chevron open={listOpen} />
+          <span className="section-title">Layers</span>
+          {!listOpen && layers.length > 0 && <span className="text-[10.5px] tabular-nums text-fg-3">{layers.length}</span>}
+        </button>
         <SavePresetButton />
         <button
           type="button"
@@ -276,19 +287,21 @@ function LayersPanel() {
           Canvas
         </button>
       </div>
-      <div
-        role="listbox"
-        aria-label="Layer stack, top first"
-        className="mt-1 flex max-h-[232px] flex-col overflow-y-auto"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) select(null);
-        }}
-      >
-        {layers.length === 0 && <div className="px-2 py-5 text-center text-fg-3">No layers yet. Pick a style from the library.</div>}
-        {[...layers].reverse().map((layer) => (
-          <LayerRow key={layer.id} layer={layer} index={layers.indexOf(layer)} count={layers.length} selected={layer.id === selectedId} />
-        ))}
-      </div>
+      <Collapse open={listOpen}>
+        <div
+          role="listbox"
+          aria-label="Layer stack, top first"
+          className="mt-1 flex max-h-[232px] flex-col overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) select(null);
+          }}
+        >
+          {layers.length === 0 && <div className="px-2 py-5 text-center text-fg-3">No layers yet. Pick a style from the library.</div>}
+          {[...layers].reverse().map((layer) => (
+            <LayerRow key={layer.id} layer={layer} index={layers.indexOf(layer)} count={layers.length} selected={layer.id === selectedId} />
+          ))}
+        </div>
+      </Collapse>
 
       {selected && (
         <div className="mt-2.5 flex flex-col gap-1.5 px-1">
@@ -495,31 +508,20 @@ function TextInput({ label, value, multiline, maxLength, onChange }: { label: st
 /** The shared controls every layer has, with their motion. Behaviours from the library set these. */
 function LayerMotionSection({ layer }: { layer: Layer }) {
   const used = hasLayerTransform(layer);
-  const [open, setOpen] = useState(used);
-  useEffect(() => {
-    if (used) setOpen(true);
-  }, [used]);
   return (
-    <section aria-label="Layer motion" className="border-b border-line px-3.5 py-3">
-      <button type="button" aria-expanded={open} className="flex w-full items-center gap-1 text-left" onClick={() => setOpen(!open)}>
-        <ChevronRight size={12} className={cx('flex-none text-fg-3 transition-transform', open && 'rotate-90')} />
-        <span className="section-title flex-1">Layer motion</span>
-        {used && <span className="badge variant">In use</span>}
-      </button>
-      {open && (
-        <div className="flex flex-col gap-1 pt-2">
-          <p className="pb-1 text-[11px] leading-snug text-fg-3">Move, turn and distort the whole layer. Behaviours from the Motion & Interaction library set these; the motion button beside each one makes it follow the pointer, scroll, sound or time.</p>
-          {TRANSFORM_KEYS.map((name) => (
-            <ParamControl key={name} layer={layer} name={name} def={TRANSFORM_PARAMS[name]} target="transform" />
-          ))}
-          {used && (
-            <button type="button" className="tbtn outline-btn mt-1.5 !h-[26px] justify-center text-[11.5px]" onClick={() => clearBehaviours(layer.id)}>
-              <RotateCcw size={12} /> Reset layer motion
-            </button>
-          )}
-        </div>
-      )}
-    </section>
+    <Section id="layer-motion" title="Layer motion" defaultOpen={used} extra={used ? <span className="badge variant mr-1.5">In use</span> : undefined}>
+      <div className="flex flex-col gap-1">
+        <p className="pb-1 text-[11px] leading-snug text-fg-3">Move, turn and distort the whole layer. Behaviours from the Motion & Interaction library set these; the motion button beside each one makes it follow the pointer, scroll, sound or time.</p>
+        {TRANSFORM_KEYS.map((name) => (
+          <ParamControl key={name} layer={layer} name={name} def={TRANSFORM_PARAMS[name]} target="transform" />
+        ))}
+        {used && (
+          <button type="button" className="tbtn outline-btn mt-1.5 !h-[26px] justify-center text-[11.5px]" onClick={() => clearBehaviours(layer.id)}>
+            <RotateCcw size={12} /> Reset layer motion
+          </button>
+        )}
+      </div>
+    </Section>
   );
 }
 
@@ -544,8 +546,7 @@ function CodeSection({ layer, gen }: { layer: Layer; gen: Generator }) {
   const code = layer.code ?? gen.playground!.template;
   const original = originalCode(layer, gen);
   return (
-    <section aria-label="Code" className="border-b border-line px-3.5 py-3">
-      <div className="section-title pb-2">Code</div>
+    <Section id="code" title="Code">
       {codeOpen ? (
         <div className="flex items-center gap-2 rounded-[7px] bg-raised px-2.5 py-2 text-[11.5px] text-fg-2">
           <span className="flex-1">Editing in the larger editor under the canvas.</span>
@@ -564,7 +565,7 @@ function CodeSection({ layer, gen }: { layer: Layer; gen: Generator }) {
           onToggleExpand={() => setView({ codeOpen: true })}
         />
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -655,8 +656,7 @@ function LayerProperties({ layer }: { layer: Layer }) {
         const showPalette = group === 'color' && gen.palette && layer.palette;
         if (params.length === 0 && !showPalette) return null;
         return (
-          <section key={group} aria-label={GROUP_LABELS[group]} className="border-b border-line px-3.5 py-3">
-            <div className="section-title pb-2">{GROUP_LABELS[group]}</div>
+          <Section key={group} id={`group:${group}`} title={GROUP_LABELS[group]}>
             <div className="flex flex-col gap-1">
               {showPalette && (
                 <div className="pb-1.5">
@@ -667,7 +667,7 @@ function LayerProperties({ layer }: { layer: Layer }) {
                 <ParamControl key={name} layer={layer} name={name} def={def} labelOverride={labels[name]} />
               ))}
             </div>
-          </section>
+          </Section>
         );
       })}
 
@@ -689,8 +689,7 @@ function CanvasProperties() {
 
   return (
     <div className="flex flex-col">
-      <section aria-label="Canvas" className="border-b border-line px-3.5 py-3">
-        <div className="section-title pb-2">Canvas</div>
+      <Section id="canvas" title="Canvas">
         <div className="flex flex-col gap-1">
           <Row label="Size">
             <NumberField label="Width in pixels" value={canvas.width} min={16} max={16384} step={10} digits={0} onChange={(v) => setCanvas({ width: Math.round(v) })} />
@@ -708,17 +707,19 @@ function CanvasProperties() {
             </Row>
           )}
         </div>
-      </section>
+      </Section>
 
-      <section aria-label="Adjustments" className="border-b border-line px-3.5 py-3">
-        <div className="flex items-center justify-between pb-2">
-          <span className="section-title">Adjustments</span>
-          {changed && (
+      <Section
+        id="adjustments"
+        title="Adjustments"
+        extra={
+          changed ? (
             <IconButton label="Reset adjustments" small onClick={() => setAdjust({ temperature: 0, saturation: 0, brightness: 0, contrast: 0 })}>
               <RotateCcw size={12} />
             </IconButton>
-          )}
-        </div>
+          ) : undefined
+        }
+      >
         <div className="flex flex-col gap-1">
           {rows.map((r) => (
             <Row key={r.key} label={r.label} hint={'hint' in r ? r.hint : undefined} onReset={() => setAdjust({ [r.key]: 0 })}>
@@ -728,7 +729,7 @@ function CanvasProperties() {
           ))}
         </div>
         <p className="pt-2 text-[11px] leading-snug text-fg-3">Applied to the whole composition, after every layer.</p>
-      </section>
+      </Section>
     </div>
   );
 }

@@ -1,5 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookmarkPlus, ChevronRight, LoaderCircle, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react';
+import {
+  Atom,
+  Blend,
+  BookmarkPlus,
+  Box,
+  Brush,
+  ChevronsDownUp,
+  Code,
+  Disc3,
+  Droplets,
+  Eye,
+  Leaf,
+  ListCollapse,
+  LoaderCircle,
+  MousePointerClick,
+  Palette,
+  Pencil,
+  Plus,
+  Search,
+  Shapes,
+  Sparkles,
+  Star,
+  Sun,
+  Trash2,
+  Type,
+  WavesHorizontal,
+  X,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import { CATEGORIES } from '@/catalog/spec';
 import type { Fidelity } from '@/engine/types';
 import { COVERAGE, LIBRARY, type LibraryItem } from '@/registry';
@@ -9,7 +38,28 @@ import { applyPreset, deletePreset, renamePreset, usePresets, type UserPreset } 
 import { useStudio } from '@/state/store';
 import { useView } from '@/state/view';
 import { IconButton, Segmented, cx } from '@/ui/controls';
+import { Chevron, Collapse } from '@/ui/Collapse';
 import { cachedThumbnail, thumbnail } from './thumbnails';
+
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  gradients: Blend,
+  liquid: Droplets,
+  generative: Sparkles,
+  particles: Atom,
+  geometry: Shapes,
+  textures: Brush,
+  optical: Eye,
+  futuristic: Box,
+  light: Sun,
+  waves: WavesHorizontal,
+  retro: Disc3,
+  type: Type,
+  glitch: Zap,
+  nature: Leaf,
+  shaders: Code,
+  motion: MousePointerClick,
+  directions: Palette,
+};
 
 const FIDELITY_LABEL: Record<Fidelity, string> = { native: 'Native', variant: 'Variant', approximation: 'Approx.' };
 
@@ -24,6 +74,7 @@ function fidelityTitle(item: LibraryItem): string {
 function Thumb({ id, name }: { id: string; name: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [url, setUrl] = useState<string | null>(() => cachedThumbnail(id));
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (url || !ref.current) return;
@@ -34,7 +85,7 @@ function Thumb({ id, name }: { id: string; name: string }) {
         io.disconnect();
         void thumbnail(id).then((u) => alive && setUrl(u));
       },
-      { rootMargin: '200px' },
+      { rootMargin: '120px' },
     );
     io.observe(ref.current);
     return () => {
@@ -44,13 +95,13 @@ function Thumb({ id, name }: { id: string; name: string }) {
   }, [id, url]);
 
   return (
-    <div ref={ref} className="aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-raised ring-1 ring-line">
-      {url && <img src={url} alt="" aria-label={name} draggable={false} className="size-full object-cover" />}
+    <div ref={ref} className={cx('thumb relative aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-raised ring-1 ring-line', !loaded && 'is-loading')}>
+      {url && <img src={url} alt="" aria-label={name} draggable={false} onLoad={() => setLoaded(true)} className="thumb-img size-full object-cover" data-loaded={loaded} />}
     </div>
   );
 }
 
-function Card({ item, active }: { item: LibraryItem; active: boolean }) {
+function Card({ item, active, index }: { item: LibraryItem; active: boolean; index: number }) {
   const favorite = usePrefs((s) => s.favorites.includes(item.id));
   const toggleFavorite = usePrefs((s) => s.toggleFavorite);
   const loading = useView((s) => s.loadingEntry === item.id);
@@ -66,14 +117,14 @@ function Card({ item, active }: { item: LibraryItem; active: boolean }) {
           : 'Click to use for the selected layer.';
 
   return (
-    <div className="group relative">
+    <div className="card group relative" style={{ '--i': index } as React.CSSProperties}>
       <button
         type="button"
-        className={cx('block w-full rounded-[9px] p-[3px] text-left transition-colors hover:bg-hover', active && 'bg-hover')}
+        className={cx('card-button block w-full rounded-[9px] p-[3px] text-left', active && 'is-active')}
         title={`${item.entry.description}\n\n${hint}`}
         onClick={() => applyEntry(item.entry, 'replace')}
       >
-        <div className={cx('relative rounded-[8px] transition-shadow', active && 'shadow-[0_0_0_1.5px_var(--color-accent)]')}>
+        <div className="card-frame relative rounded-[8px]">
           <Thumb id={item.id} name={item.name} />
           {loading && (
             <div className="absolute inset-0 flex items-center justify-center rounded-[7px] bg-black/45" role="status" aria-label={`Loading ${item.name}`}>
@@ -88,7 +139,7 @@ function Card({ item, active }: { item: LibraryItem; active: boolean }) {
           </span>
         </div>
       </button>
-      <div className="absolute right-[7px] top-[7px] flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+      <div className="card-actions absolute right-[7px] top-[7px] flex gap-1">
         <IconButton label={favorite ? 'Unstar' : 'Star this style'} small className="!bg-black/55 backdrop-blur" on={favorite} onClick={() => toggleFavorite(item.id)}>
           <Star size={12} fill={favorite ? 'currentColor' : 'none'} />
         </IconButton>
@@ -222,8 +273,10 @@ export function Library() {
   const [filter, setFilter] = useState<Filter>('all');
   const favorites = usePrefs((s) => s.favorites);
   const recents = usePrefs((s) => s.recents);
-  const collapsed = usePrefs((s) => s.collapsed);
+  const openCategories = usePrefs((s) => s.openCategories);
+  const oneAtATime = usePrefs((s) => s.oneAtATime);
   const setPrefs = usePrefs((s) => s.set);
+  const list = useRef<HTMLDivElement>(null);
   const activeEntry = useStudio((s) => s.project.layers.find((l) => l.id === s.selectedId)?.entryId ?? null);
   const loadError = useView((s) => s.loadError);
   const setView = useView((s) => s.set);
@@ -297,35 +350,76 @@ export function Library() {
         />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+      {filter === 'all' && !query.trim() && (
+        <div className="flex h-[26px] flex-none items-center gap-0.5 px-3 pb-1">
+          <span className="section-title flex-1">Categories</span>
+          <IconButton
+            label={oneAtATime ? 'One category open at a time (click to allow several)' : 'Several categories can be open (click for one at a time)'}
+            small
+            on={oneAtATime}
+            onClick={() => setPrefs({ oneAtATime: !oneAtATime, openCategories: !oneAtATime ? openCategories.slice(-1) : openCategories })}
+          >
+            <ListCollapse size={13} />
+          </IconButton>
+          <IconButton label="Close every category" small disabled={openCategories.length === 0} onClick={() => setPrefs({ openCategories: [] })}>
+            <ChevronsDownUp size={13} />
+          </IconButton>
+        </div>
+      )}
+
+      <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {filter === 'mine' && <MinePanel query={query} />}
         {filter !== 'mine' && groups.length === 0 && <div className="px-2 py-8 text-center text-fg-3">{empty}</div>}
-        {filter !== 'mine' && groups.map((g) => {
-          const closed = !!collapsed[g.key] && !query && filter === 'all';
-          return (
-            <section key={g.key} className="pt-1">
-              <button
-                type="button"
-                aria-expanded={!closed}
-                className="flex h-[28px] w-full items-center gap-1 rounded-[6px] px-1 text-left hover:bg-hover"
-                onClick={() => setPrefs({ collapsed: { ...collapsed, [g.key]: !collapsed[g.key] } })}
-              >
-                <ChevronRight size={12} className={cx('flex-none text-fg-3 transition-transform', !closed && 'rotate-90')} />
-                <span className="section-title flex-1 truncate !text-fg-2">{g.title}</span>
-                <span className="text-[10.5px] tabular-nums text-fg-3" title={`${g.items.length} shown of ${g.total} in the full library`}>
-                  {g.key === 'recent' ? g.items.length : `${g.items.length} / ${g.total}`}
-                </span>
-              </button>
-              {!closed && (
-                <div className="grid grid-cols-2 gap-x-1 gap-y-1.5 pb-2 pt-1">
-                  {g.items.map((item) => (
-                    <Card key={item.id} item={item} active={item.id === activeEntry} />
-                  ))}
-                </div>
-              )}
-            </section>
-          );
-        })}
+        {filter !== 'mine' &&
+          groups.map((g) => {
+            // Search results and the short Starred and Recent lists are always shown open.
+            const foldable = filter === 'all' && !query.trim();
+            const open = !foldable || openCategories.includes(g.key);
+            const Icon = CATEGORY_ICONS[g.key];
+            const toggle = (header: HTMLElement) => {
+              const { openCategories: now, oneAtATime: single } = usePrefs.getState();
+              const opening = !now.includes(g.key);
+              setPrefs({ openCategories: opening ? (single ? [g.key] : [...now, g.key]) : now.filter((k) => k !== g.key) });
+              // Once the others have folded away, bring the opened category's heading to the top.
+              if (opening && single)
+                setTimeout(() => {
+                  const box = list.current;
+                  if (!box) return;
+                  const top = header.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4;
+                  box.scrollTo({ top, behavior: 'smooth' });
+                }, 300);
+            };
+            return (
+              <section key={g.key} className="pt-0.5">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-label={`${g.title}, ${g.key === 'recent' || !foldable ? g.items.length : g.total} styles`}
+                  disabled={!foldable}
+                  className="category-head group/head flex h-[32px] w-full items-center gap-2 rounded-[7px] px-1.5 text-left"
+                  onClick={(e) => toggle(e.currentTarget)}
+                >
+                  {Icon ? (
+                    <span className={cx('category-icon flex size-[22px] flex-none items-center justify-center rounded-[6px]', open && foldable && 'is-open')}>
+                      <Icon size={13} strokeWidth={1.9} />
+                    </span>
+                  ) : null}
+                  <span className={cx('min-w-0 flex-1 truncate text-[12px] font-medium transition-colors', open && foldable ? 'text-fg' : 'text-fg-2 group-hover/head:text-fg')}>{g.title}</span>
+                  <span className="text-[10.5px] tabular-nums text-fg-3" title={`${g.items.length} shown of ${g.total} in the full library`}>
+                    {g.key === 'recent' || !foldable ? g.items.length : g.total}
+                  </span>
+                  {foldable && <Chevron open={open} />}
+                </button>
+                <Collapse open={open}>
+                  <div className="grid grid-cols-2 gap-x-1 gap-y-1.5 pb-2.5 pt-1">
+                    {g.items.map((item, i) => (
+                      <Card key={item.id} item={item} index={i} active={item.id === activeEntry} />
+                    ))}
+                  </div>
+                </Collapse>
+              </section>
+            );
+          })}
       </div>
 
       {loadError && (

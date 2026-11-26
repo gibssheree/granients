@@ -29,6 +29,7 @@ import { useStudio } from '@/state/store';
 import { useView } from '@/state/view';
 import { IconButton, MenuItem, MenuLabel, MenuSeparator, Popover, Segmented, Toggle, usePopover, cx } from '@/ui/controls';
 import { SHORTCUTS } from './shortcuts';
+import { stage } from './stage';
 
 export function useIsNarrow() {
   const query = '(max-width: 920px)';
@@ -42,18 +43,26 @@ export function useIsNarrow() {
   );
 }
 
-function Logo() {
+/** The mark: a "G" drawn as an open orbit with a spark where the loop opens. Same drawing as public/favicon.svg. */
+export function Logo({ size = 20 }: { size?: number }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="logo-mark flex-none">
       <defs>
-        <linearGradient id="logo-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7de2ff" />
-          <stop offset="0.5" stopColor="#9a7bff" />
-          <stop offset="1" stopColor="#ff6aa9" />
+        <linearGradient id="logo-tile" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#22222d" />
+          <stop offset="1" stopColor="#0c0c12" />
+        </linearGradient>
+        <linearGradient id="logo-ring" x1="13.5" y1="13.5" x2="50.5" y2="50.5" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#7ee8ff" />
+          <stop offset=".36" stopColor="#8f7cff" />
+          <stop offset=".68" stopColor="#ff5fb0" />
+          <stop offset="1" stopColor="#ffb26b" />
         </linearGradient>
       </defs>
-      <rect x="1" y="1" width="18" height="18" rx="5.5" fill="url(#logo-g)" />
-      <circle cx="10" cy="10" r="3.6" fill="#08080a" />
+      <rect width="64" height="64" rx="14" fill="url(#logo-tile)" />
+      <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#fff" strokeOpacity=".09" />
+      <path className="logo-ring" d="M45.31 19.15 A18.5 18.5 0 1 0 50.43 33.61 L34.50 33.61" fill="none" stroke="url(#logo-ring)" strokeWidth="11.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle className="logo-spark" cx="52.11" cy="12.89" r="3.8" fill="#fff" />
     </svg>
   );
 }
@@ -182,7 +191,7 @@ function SaveButton() {
     status === 'saved' ? 'Saved on this device' : status === 'saving' ? 'Saving…' : status === 'error' ? `Could not save: ${error ?? 'unknown error'}` : 'Save now (⌘S)';
   return (
     <IconButton label={label} onClick={() => void saveNow()} className={cx('max-[480px]:hidden', status === 'error' && '!text-danger')}>
-      {status === 'saved' ? <Check size={15} /> : status === 'saving' ? <LoaderCircle size={15} className="animate-spin" /> : status === 'error' ? <CircleAlert size={15} /> : <Save size={15} />}
+      {status === 'saved' ? <Check key="saved" size={15} className="icon-pop" /> : status === 'saving' ? <LoaderCircle size={15} className="animate-spin" /> : status === 'error' ? <CircleAlert key="error" size={15} className="icon-pop" /> : <Save size={15} />}
     </IconButton>
   );
 }
@@ -191,10 +200,20 @@ function RandomizeButton() {
   const pop = usePopover();
   const setView = useView((s) => s.set);
   const [everyLayer, setEveryLayer] = useState(false);
+  // Each roll gives the dice a fresh key, so the tumble animation plays again.
+  const [rolls, setRolls] = useState(0);
   return (
     <div className="flex items-center">
-      <button type="button" className="tbtn !rounded-r-none !pr-2" title="Randomise the selected layer (R)" onClick={() => randomize('all', everyLayer)}>
-        <Dices size={15} />
+      <button
+        type="button"
+        className="tbtn !rounded-r-none !pr-2"
+        title="Randomise the selected layer (R)"
+        onClick={() => {
+          setRolls((n) => n + 1);
+          randomize('all', everyLayer);
+        }}
+      >
+        <Dices key={rolls} size={15} className={rolls ? 'dice-roll' : undefined} />
         <span className="max-[1080px]:hidden">Randomise</span>
       </button>
       <IconButton ref={pop.anchor} label="Randomise options" on={pop.open} onClick={pop.toggle} className="!w-[20px] !rounded-l-none">
@@ -235,6 +254,7 @@ function RandomizeButton() {
 function SettingsMenu() {
   const pop = usePopover();
   const quality = usePrefs((s) => s.quality);
+  useSyncExternalStore(stage.subscribe, stage.getVersion);
   const showGrid = usePrefs((s) => s.showGrid);
   const showSafeArea = usePrefs((s) => s.showSafeArea);
   const set = usePrefs((s) => s.set);
@@ -243,7 +263,7 @@ function SettingsMenu() {
       <IconButton ref={pop.anchor} label="Settings" on={pop.open} onClick={pop.toggle}>
         <Settings size={15} />
       </IconButton>
-      <Popover open={pop.open} onClose={pop.close} anchor={pop.anchor} placement="bottom-end" label="Settings" className="w-[280px] !p-3">
+      <Popover open={pop.open} onClose={pop.close} anchor={pop.anchor} placement="bottom-end" label="Settings" className="w-[304px] !p-3">
         <div className="section-title pb-2">Preview quality</div>
         <Segmented<Quality>
           label="Preview quality"
@@ -251,7 +271,10 @@ function SettingsMenu() {
           options={(Object.keys(QUALITY) as Quality[]).map((q) => ({ value: q, label: QUALITY[q].label, title: QUALITY[q].note }))}
           onChange={(q) => set({ quality: q })}
         />
-        <div className="pt-1.5 text-[11px] text-fg-3">{QUALITY[quality].note} Exports always render at full quality.</div>
+        <div className="pt-1.5 text-[11px] leading-snug text-fg-3">
+          {QUALITY[quality].note}
+          {quality === 'auto' && <span className="text-fg-2"> Now drawing at {Math.round(stage.autoScale * 100)}%.</span>} Exports always render at full quality.
+        </div>
 
         <div className="section-title pb-1.5 pt-4">Guides</div>
         <label className="flex h-[26px] items-center justify-between text-fg-2">
@@ -290,7 +313,7 @@ export function TopBar() {
   const setView = useView((s) => s.set);
 
   return (
-    <header className="flex h-[44px] flex-none items-center gap-1 overflow-hidden border-b border-line bg-panel px-2 max-[480px]:gap-0.5 max-[480px]:px-1.5">
+    <header className="app-in flex h-[44px] flex-none items-center gap-1 overflow-hidden border-b border-line bg-panel px-2 max-[480px]:gap-0.5 max-[480px]:px-1.5">
       <IconButton
         label={narrow ? 'Style library' : leftOpen ? 'Hide the library' : 'Show the library'}
         on={narrow ? drawer === 'library' : leftOpen}
@@ -298,7 +321,7 @@ export function TopBar() {
       >
         <PanelLeft size={15} />
       </IconButton>
-      <div className="flex items-center gap-2 pl-1 pr-2 max-[480px]:hidden">
+      <div className="logo-hover flex items-center gap-2 pl-1 pr-2 max-[480px]:hidden">
         <Logo />
         <span className="text-[12.5px] font-semibold tracking-[-0.01em] max-[1180px]:hidden">Generative Studio</span>
       </div>

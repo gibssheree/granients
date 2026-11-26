@@ -2,17 +2,22 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ColorFormat } from '@/engine/color';
 
-export type Quality = 'draft' | 'balanced' | 'high';
+export type Quality = 'auto' | 'draft' | 'balanced' | 'high';
 
 /** Render-resolution multiplier (on top of the display's pixel ratio) and the shader quality hint. */
 export const QUALITY: Record<Quality, { label: string; hint: number; note: string }> = {
+  auto: { label: 'Auto', hint: 1, note: 'Sharp while this computer keeps up; softer when it is busy, so playback stays smooth.' },
   draft: { label: 'Draft', hint: 0.5, note: 'Half resolution. Fastest.' },
   balanced: { label: 'Balanced', hint: 1, note: 'Sharp on most screens.' },
   high: { label: 'High', hint: 2, note: 'Full display resolution.' },
 };
 
-/** Render pixels per CSS pixel for a quality level on this display. */
-export function renderScale(quality: Quality, dpr: number): number {
+/**
+ * Render pixels per CSS pixel for a quality level on this display. `auto` is the preview's own
+ * measure of how much this computer can draw smoothly (0.35–1, see src/app/stage.ts).
+ */
+export function renderScale(quality: Quality, dpr: number, auto = 1): number {
+  if (quality === 'auto') return Math.min(Math.max(dpr, 1), 1.5) * auto;
   if (quality === 'draft') return 0.5;
   if (quality === 'balanced') return Math.min(Math.max(dpr, 1), 1.5);
   return Math.min(Math.max(dpr, 1), 2);
@@ -24,8 +29,12 @@ interface Prefs {
   showSafeArea: boolean;
   favorites: string[];
   recents: string[];
-  /** Collapsed library categories. */
-  collapsed: Record<string, boolean>;
+  /** Library categories that are open. Closed ones render nothing, which keeps slower computers quick. */
+  openCategories: string[];
+  /** Opening a library category closes the others. */
+  oneAtATime: boolean;
+  /** Inspector sections the person has opened (false) or closed (true). */
+  closedSections: Record<string, boolean>;
   leftOpen: boolean;
   rightOpen: boolean;
   colorFormat: ColorFormat;
@@ -38,12 +47,14 @@ interface Prefs {
 export const usePrefs = create<Prefs>()(
   persist(
     (set) => ({
-      quality: 'balanced',
+      quality: 'auto',
       showGrid: false,
       showSafeArea: false,
       favorites: [],
       recents: [],
-      collapsed: {},
+      openCategories: ['gradients'],
+      oneAtATime: true,
+      closedSections: {},
       leftOpen: true,
       rightOpen: true,
       colorFormat: 'hex',
@@ -54,8 +65,20 @@ export const usePrefs = create<Prefs>()(
     }),
     {
       name: 'generative-studio:prefs',
-      version: 1,
+      version: 3,
       storage: createJSONStorage(() => localStorage),
+      // Version 1 listed closed categories and opened everything else; start everyone with one open.
+      migrate: (old, version) => {
+        const prev = (old ?? {}) as Record<string, unknown>;
+        let next = prev;
+        if (version < 2) {
+          delete next.collapsed;
+          next = { ...next, openCategories: ['gradients'], oneAtATime: true, closedSections: {} };
+        }
+        // Balanced was the default before Auto existed.
+        if (version < 3 && (next.quality === 'balanced' || next.quality === undefined)) next = { ...next, quality: 'auto' };
+        return next;
+      },
     },
   ),
 );
