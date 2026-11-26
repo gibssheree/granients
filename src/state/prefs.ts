@@ -35,6 +35,8 @@ interface Prefs {
   oneAtATime: boolean;
   /** Inspector sections the person has opened (false) or closed (true). */
   closedSections: Record<string, boolean>;
+  /** Pause playback after a few minutes without any input, to save power. */
+  idlePause: boolean;
   leftOpen: boolean;
   rightOpen: boolean;
   colorFormat: ColorFormat;
@@ -55,6 +57,7 @@ export const usePrefs = create<Prefs>()(
       openCategories: ['gradients'],
       oneAtATime: true,
       closedSections: {},
+      idlePause: true,
       leftOpen: true,
       rightOpen: true,
       colorFormat: 'hex',

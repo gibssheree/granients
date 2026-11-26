@@ -21,6 +21,8 @@ interface ViewState {
   crossfade: number;
   /** True for a moment after a zoom button: the artwork eases to its new size instead of jumping. */
   easeZoom: boolean;
+  /** Playback was paused automatically after a long time without input. */
+  idlePaused: boolean;
   set(patch: Partial<Omit<ViewState, 'set'>>): void;
 }
 
@@ -38,6 +40,7 @@ export const useView = create<ViewState>()((set) => ({
   loadError: null,
   crossfade: 0,
   easeZoom: false,
+  idlePaused: false,
   set: (patch) => set(patch),
 }));
 

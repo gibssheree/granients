@@ -8,6 +8,12 @@ import { useStudio } from '@/state/store';
 import { useView } from '@/state/view';
 
 const MAX_PREVIEW_SIDE = 4096;
+/** Pause playback after this long without input (when the setting is on). */
+const IDLE_PAUSE_MS = 5 * 60_000;
+/** Auto quality keeps the preview's GPU time under this share of each frame. */
+const GPU_SHARE = 0.25;
+/** Auto quality never goes below this fraction of the display's resolution. */
+const AUTO_MIN = 0.35;
 
 /**
  * Owns the preview canvas and the render loop. Lives outside React so playback never
@@ -32,6 +38,13 @@ class Stage {
    */
   autoScale = 1;
   private meter = { frames: 0, seconds: 0, fast: 0, renderedLast: false };
+  /** When the preview last drew, for the frame-rate cap. */
+  private lastDraw = 0;
+  private wasPlaying = false;
+  /** Last keyboard, pointer or wheel input anywhere on the page, for pausing when idle. */
+  private lastInput = performance.now();
+  /** GPU timing, where the browser offers it: the most honest measure of how hard the preview works. */
+  private gpu: { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }; query: WebGLQuery | null; samples: number[]; frame: number } | null = null;
 
   /** An overlay the size of the preview, used to fade the last picture into the next. Set by CanvasStage. */
   fadeCanvas: HTMLCanvasElement | null = null;
@@ -82,6 +95,8 @@ class Stage {
       return;
     }
     this.engine.onErrorsChanged = () => this.notify();
+    const timer = this.engine.ctx.gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
+    this.gpu = timer ? { ext: timer, query: null, samples: [], frame: 0 } : null;
 
     const onLost = (e: Event) => {
       e.preventDefault();
@@ -121,6 +136,9 @@ class Stage {
       if (this.visible) this.dirty = true;
     };
     document.addEventListener('visibilitychange', onVisibility);
+    const onInput = () => (this.lastInput = performance.now());
+    const inputEvents = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
+    inputEvents.forEach((type) => addEventListener(type, onInput, { passive: true, capture: true }));
     const onFonts = () => (this.dirty = true);
     const unRenderers = onRenderersLoaded(() => (this.dirty = true));
     document.fonts?.addEventListener('loadingdone', onFonts);
@@ -134,6 +152,7 @@ class Stage {
       () => resize.disconnect(),
       () => inView.disconnect(),
       () => document.removeEventListener('visibilitychange', onVisibility),
+      () => inputEvents.forEach((type) => removeEventListener(type, onInput, { capture: true })),
       () => document.fonts?.removeEventListener('loadingdone', onFonts),
       unRenderers,
     ];
@@ -241,14 +260,30 @@ class Stage {
     inputs.tick();
     // Keep drawing for a moment after input so interactive motion and its springs can settle.
     const interacting = performance.now() - inputs.lastEvent < 2500;
+    // Left playing with nobody at the computer: pause to save power (and say so until it plays again).
+    // Starting playback counts as activity, however it was started.
+    if (clock.playing && !this.wasPlaying) this.lastInput = now;
+    if (clock.playing && useView.getState().idlePaused) useView.getState().set({ idlePaused: false });
+    if (clock.playing && usePrefs.getState().idlePause && now - this.lastInput > IDLE_PAUSE_MS && !inputs.audio) {
+      clock.pause();
+      useView.getState().set({ idlePaused: true });
+    }
+    this.wasPlaying = clock.playing;
     if (!moved && !this.dirty && !clock.dirty && !interacting) {
       this.meter.renderedLast = false;
       return;
     }
     if (this.canvas.clientWidth === 0 || this.canvas.clientHeight === 0) return;
-    if (moved) this.measure(dt);
+    // Draw no more often than the animation changes: its own frame rate during playback (a 120 Hz
+    // screen would otherwise draw four times for every new frame), up to 60 while you interact.
+    const fps = interacting || this.dirty || clock.dirty ? 60 : Math.min(60, Math.max(12, project.timeline.fps));
+    if (now - this.lastDraw < 1000 / fps - 4) return;
+    const sinceDraw = this.lastDraw ? (now - this.lastDraw) / 1000 : dt;
+    this.lastDraw = now;
+    if (moved) this.measure(Math.min(0.1, sinceDraw), fps);
 
     const { width, height } = this.resize();
+    const timing = this.beginGpuTiming();
     // A simulation that is far behind (after a seek or on first show) catches up over a few frames.
     const pending = this.engine.render(project, {
       width,
@@ -258,9 +293,39 @@ class Stage {
       quality: this.qualityHint(),
       catchUpMs: 12,
     });
+    if (timing) this.endGpuTiming();
     this.dirty = pending;
     clock.dirty = false;
   };
+
+  /** Time every tenth drawn frame on the GPU (one query in flight at a time). */
+  private beginGpuTiming(): boolean {
+    const g = this.gpu;
+    const gl = this.engine?.ctx.gl;
+    if (!g || !gl || usePrefs.getState().quality !== 'auto') return false;
+    if (g.query) {
+      // Collect the previous measurement when it is ready.
+      if (!gl.getQueryParameter(g.query, gl.QUERY_RESULT_AVAILABLE)) return false;
+      const disjoint = gl.getParameter(g.ext.GPU_DISJOINT_EXT);
+      const ns = gl.getQueryParameter(g.query, gl.QUERY_RESULT) as number;
+      gl.deleteQuery(g.query);
+      g.query = null;
+      if (!disjoint) {
+        g.samples.push(ns / 1e6);
+        if (g.samples.length > 6) g.samples.shift();
+      }
+    }
+    if (++g.frame % 10 !== 0) return false;
+    g.query = gl.createQuery();
+    if (!g.query) return false;
+    gl.beginQuery(g.ext.TIME_ELAPSED_EXT, g.query);
+    return true;
+  }
+
+  private endGpuTiming() {
+    const g = this.gpu;
+    if (g) this.engine?.ctx.gl.endQuery(g.ext.TIME_ELAPSED_EXT);
+  }
 
   private qualityHint(): number {
     const q = usePrefs.getState().quality;
@@ -275,10 +340,12 @@ class Stage {
   }
 
   /**
-   * Auto quality: over each stretch of 30 played frames, step the resolution down if frames came
-   * slower than about 38 a second, and back up after three stretches faster than about 54.
+   * Auto quality. Where the browser reports GPU time, keep the preview's GPU work under about a
+   * quarter of each frame (a laptop stays cool and quiet); otherwise judge by the frame rate. Over
+   * each stretch of 30 drawn frames, step the resolution down when over budget, and back up after
+   * three stretches comfortably under it.
    */
-  private measure(dt: number) {
+  private measure(dt: number, fps: number) {
     const m = this.meter;
     const counted = m.renderedLast;
     m.renderedLast = true;
@@ -289,13 +356,20 @@ class Stage {
     const average = m.seconds / m.frames;
     m.frames = 0;
     m.seconds = 0;
-    if (average > 1 / 38 && this.autoScale > 0.36) {
+    const samples = this.gpu?.samples ?? [];
+    const gpuMs = samples.length >= 3 ? samples.reduce((a, b) => a + b, 0) / samples.length : null;
+    const budget = (1000 / fps) * GPU_SHARE;
+    const slow = gpuMs !== null ? gpuMs > budget : average > 1.4 / fps;
+    const roomy = gpuMs !== null ? gpuMs < budget * 0.45 : average < 1.1 / fps;
+    if (slow && this.autoScale > AUTO_MIN + 0.01) {
       m.fast = 0;
-      this.setAutoScale(Math.max(0.35, this.autoScale * 0.82));
-    } else if (average < 1 / 54 && this.autoScale < 1) {
+      if (this.gpu) this.gpu.samples = [];
+      this.setAutoScale(Math.max(AUTO_MIN, this.autoScale * 0.85));
+    } else if (roomy && this.autoScale < 1) {
       if (++m.fast >= 3) {
         m.fast = 0;
-        this.setAutoScale(Math.min(1, this.autoScale * 1.12));
+        if (this.gpu) this.gpu.samples = [];
+        this.setAutoScale(Math.min(1, this.autoScale * 1.1));
       }
     } else m.fast = 0;
   }

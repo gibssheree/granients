@@ -256,6 +256,7 @@ function SettingsMenu() {
   const quality = usePrefs((s) => s.quality);
   useSyncExternalStore(stage.subscribe, stage.getVersion);
   const showGrid = usePrefs((s) => s.showGrid);
+  const idlePause = usePrefs((s) => s.idlePause);
   const showSafeArea = usePrefs((s) => s.showSafeArea);
   const set = usePrefs((s) => s.set);
   return (
@@ -275,6 +276,14 @@ function SettingsMenu() {
           {QUALITY[quality].note}
           {quality === 'auto' && <span className="text-fg-2"> Now drawing at {Math.round(stage.autoScale * 100)}%.</span>} Exports always render at full quality.
         </div>
+
+        <label className="mt-2.5 flex min-h-[26px] items-center justify-between gap-3 text-fg-2">
+          <span>
+            Pause when idle
+            <span className="block text-[11px] leading-snug text-fg-3">Stops playback after 5 minutes without input, to save power.</span>
+          </span>
+          <Toggle label="Pause when idle" checked={idlePause} onChange={(v) => set({ idlePause: v })} />
+        </label>
 
         <div className="section-title pb-1.5 pt-4">Guides</div>
         <label className="flex h-[26px] items-center justify-between text-fg-2">

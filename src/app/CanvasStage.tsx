@@ -81,6 +81,27 @@ function SaveErrorNotice() {
   );
 }
 
+/** Shown when playback paused itself after a long time without input. */
+function IdleNotice() {
+  const idle = useView((s) => s.idlePaused);
+  if (!idle) return null;
+  return (
+    <div role="status" className="surface absolute left-3 right-3 top-3 z-10 mx-auto flex max-w-[460px] items-center gap-2 px-3 py-2 text-[11.5px] leading-snug text-fg-2">
+      <span className="min-w-0 flex-1">Paused to save power after 5 minutes without input.</span>
+      <button
+        type="button"
+        className="tbtn primary !h-[24px] !px-2.5 text-[11.5px]"
+        onClick={() => {
+          useView.getState().set({ idlePaused: false });
+          clock.play();
+        }}
+      >
+        Play
+      </button>
+    </div>
+  );
+}
+
 function FallbackNotice() {
   const layers = useStudio((s) => s.project.layers);
   const drawn = drawableLayers(layers).length;
@@ -623,6 +644,7 @@ export function CanvasStage() {
 
         {stage.unavailable && <FallbackNotice />}
         <SaveErrorNotice />
+        <IdleNotice />
 
         {errors.length > 0 && !view.preview && (
           <div className="surface absolute bottom-3 left-3 max-h-[40%] max-w-[min(520px,calc(100%-24px))] overflow-auto p-2.5">
