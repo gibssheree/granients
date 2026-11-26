@@ -3,8 +3,8 @@ import { BLEND_FRAG, BLEND_INDEX, BLEND_TRANSFORM_FRAG, FINAL_FRAG } from './gl/
 import { MotionState, animateParams, animateTransform, isIdentity, simulatedInputs, type InputProvider, type LayerTransform } from './motion';
 import { hexToRgb } from './color';
 import { resolveParams } from './params';
-import { resetMeshRenderer } from './mesh';
-import { getGenerator } from '@/registry';
+import { runContextRestored } from './gl/restore';
+import { ensureRenderers, getGenerator, rendererFolder } from '@/registry';
 import { STEP_RATE, type Adjustments, type Frame, type Generator, type Instance, type Layer, type Rect, type Target } from './types';
 
 /** The part of a project the renderer needs. */
@@ -128,7 +128,12 @@ export class Engine {
     }
     const gen = getGenerator(layer.generatorId);
     if (!gen) {
-      this.setError(layer.id, `Unknown renderer "${layer.generatorId}".`);
+      // Its code may still be downloading: skip it this frame; the stage redraws once it arrives.
+      if (rendererFolder(layer.generatorId)) {
+        void ensureRenderers([layer.generatorId]).then(() => {
+          if (!getGenerator(layer.generatorId)) this.setError(layer.id, `Unknown renderer "${layer.generatorId}".`);
+        });
+      } else this.setError(layer.id, `Unknown renderer "${layer.generatorId}".`);
       return null;
     }
     try {
@@ -359,7 +364,7 @@ export class Engine {
   restore() {
     this.instances.clear();
     this.sets.clear();
-    resetMeshRenderer(this.ctx.gl);
+    runContextRestored(this.ctx.gl);
     this.ctx.restore();
   }
 

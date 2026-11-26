@@ -33,6 +33,13 @@ import { Dialog, IconButton, NumberField, Segmented, Slider, Toggle, cx } from '
 import { stage } from './stage';
 
 type Tab = 'image' | 'animation' | 'code';
+
+/** Why rendered exports are unavailable. Without WebGL2, vector styles still export as SVG and gradients as CSS. */
+function noEngineMessage(what: string): string {
+  return stage.unavailable
+    ? `${what} export needs WebGL2, which this browser cannot provide. Vector styles can still be exported as SVG (when every visible layer is one), and gradients as CSS from the Code tab.`
+    : 'The preview is not running, so there is nothing to render.';
+}
 type Format = StillFormat | 'svg';
 
 function ImageTab() {
@@ -53,7 +60,7 @@ function ImageTab() {
   const limits = useMemo(() => (stage.engine ? stillLimits(stage.engine, project) : null), [project]);
   const svg = useMemo(() => svgSupport(project), [project]);
   const isSvg = format === 'svg' && svg.ok;
-  const problem = isSvg ? null : limits ? checkStillSize(limits, width, height) : 'The preview is not running, so there is nothing to render.';
+  const problem = isSvg ? null : limits ? checkStillSize(limits, width, height) : noEngineMessage('Image');
   const scale = width / baseW;
   const megapixels = (width * height) / 1e6;
 
@@ -291,7 +298,7 @@ function AnimationTab() {
 
   const codec = format === 'mp4' ? support?.mp4 : format === 'webm' ? support?.webm : undefined;
   const problem = (() => {
-    if (!stage.engine) return 'The preview is not running, so there is nothing to render.';
+    if (!stage.engine) return noEngineMessage('Video, GIF and frame');
     if (Math.max(width, height) > MAX_SIDE[kind]) return `${format === 'gif' ? 'GIFs' : format === 'frames' ? 'Frames' : 'Videos'} can be at most ${MAX_SIDE[kind].toLocaleString()} px on the longest side.`;
     if (length <= 0) return 'Set a length above zero.';
     if (length > MAX_SECONDS[kind]) return `Exports are limited to ${MAX_SECONDS[kind]} seconds in this format.`;

@@ -1,4 +1,5 @@
 import { Engine } from '@/engine/engine';
+import { onRenderersLoaded } from '@/registry';
 import type { Vec2 } from '@/engine/types';
 import { inputs } from './inputs';
 import { clock } from '@/state/clock';
@@ -45,22 +46,28 @@ class Stage {
     this.listeners.forEach((fn) => fn());
   }
 
-  /** Resolves once the engine exists (thumbnails and export wait on this). */
-  whenReady(): Promise<Engine> {
-    if (this.engine) return Promise.resolve(this.engine);
-    return new Promise((resolve) => this.ready.push(() => resolve(this.engine!)));
+  /** Resolves once the engine exists (thumbnails and export wait on this), or with null if WebGL2 is unavailable. */
+  whenReady(): Promise<Engine | null> {
+    if (this.engine || this.unavailable) return Promise.resolve(this.engine);
+    return new Promise((resolve) => this.ready.push(() => resolve(this.engine)));
   }
 
   attach(canvas: HTMLCanvasElement) {
     this.detach();
     this.canvas = canvas;
     try {
+      // `?webgl=off` shows what people without WebGL2 see.
+      if (new URLSearchParams(location.search).get('webgl') === 'off') throw new Error('WebGL2 is turned off for this page (webgl=off in the address).');
       this.engine = new Engine(canvas);
       this.unavailable = null;
     } catch (e) {
       this.engine = null;
       this.unavailable = e instanceof Error ? e.message : String(e);
+      this.ready.splice(0).forEach((fn) => fn());
       this.notify();
+      // Keep time moving so vector layers drawn as SVG still animate.
+      this.last = performance.now();
+      this.raf = requestAnimationFrame(this.fallbackFrame);
       return;
     }
     this.engine.onErrorsChanged = () => this.notify();
@@ -99,6 +106,7 @@ class Stage {
     };
     document.addEventListener('visibilitychange', onVisibility);
     const onFonts = () => (this.dirty = true);
+    const unRenderers = onRenderersLoaded(() => (this.dirty = true));
     document.fonts?.addEventListener('loadingdone', onFonts);
 
     this.cleanups = [
@@ -110,6 +118,7 @@ class Stage {
       () => inView.disconnect(),
       () => document.removeEventListener('visibilitychange', onVisibility),
       () => document.fonts?.removeEventListener('loadingdone', onFonts),
+      unRenderers,
     ];
 
     this.last = performance.now();
@@ -167,9 +176,17 @@ class Stage {
     return { width, height };
   }
 
+  private fallbackFrame = (now: number) => {
+    this.raf = requestAnimationFrame(this.fallbackFrame);
+    const dt = Math.max(0, Math.min(0.1, (now - this.last) / 1000));
+    this.last = now;
+    const { timeline } = useStudio.getState().project;
+    if (document.visibilityState === 'visible') clock.advance(dt, timeline.duration, timeline.loop);
+  };
+
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
-    const dt = Math.min(0.1, (now - this.last) / 1000);
+    const dt = Math.max(0, Math.min(0.1, (now - this.last) / 1000));
     this.last = now;
     if (this.holds > 0) return;
     const { project } = useStudio.getState();

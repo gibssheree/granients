@@ -11,7 +11,7 @@ export interface SvgSupport {
   notes: string[];
 }
 
-const CSS_BLEND: Record<BlendMode, string> = {
+export const CSS_BLEND: Record<BlendMode, string> = {
   normal: 'normal',
   multiply: 'multiply',
   screen: 'screen',

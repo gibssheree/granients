@@ -277,3 +277,26 @@
     animation-duration: 0ms !important;
   }
 }
+
+/* Touch screens: bigger invisible hit areas for small controls, without changing the layout.
+   In the components layer, so utilities such as `absolute` still win. */
+@layer components {
+  @media (pointer: coarse) {
+    .ibtn,
+    .tbtn {
+      position: relative;
+    }
+    .ibtn::after,
+    .tbtn::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
+    .touch-hit::after {
+      content: '';
+      position: absolute;
+      inset: -12px;
+      border-radius: 9999px;
+    }
+  }
+}

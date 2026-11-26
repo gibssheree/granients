@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { onContextRestored } from './gl/restore';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createNoise, type Noise } from './noise';
 import { textOutlines, type TextSpec } from './text';
@@ -158,6 +159,7 @@ export function resetMeshRenderer(gl: WebGL2RenderingContext) {
   s.renderer.dispose();
   shared.delete(gl);
 }
+onContextRestored(resetMeshRenderer);
 
 /** Free every geometry, material and texture in a scene, except the shared environment. */
 export function disposeScene(root: THREE.Object3D, keep?: THREE.Texture | null) {

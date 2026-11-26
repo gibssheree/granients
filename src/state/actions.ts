@@ -2,7 +2,8 @@ import { randomizeLayer, syncLinkedPoints, type RandomScope } from '@/engine/ran
 import { randomSeed, uid } from '@/engine/rng';
 import type { ParamMotion } from '@/engine/motion';
 import type { Adjustments, Entry, Layer, Palette, ParamValue, Project } from '@/engine/types';
-import { getEntry, getGenerator, isEffectRenderer } from '@/registry';
+import { ensureEntry, getEntry, getGenerator, isEffectRenderer } from '@/registry';
+import { useView } from './view';
 import { layersFromEntry } from './project';
 import { usePrefs } from './prefs';
 import { useStudio } from './store';
@@ -218,9 +219,31 @@ function applyDirection(entry: Entry, fresh: Layer[], mode: 'replace' | 'add') {
   noteRecent(entry.id);
 }
 
-export function applyEntry(entryOrId: Entry | string, mode: 'replace' | 'add') {
+let applying = 0;
+
+/**
+ * Use a library entry. Its renderer code is loaded first if needed, so the first click on a
+ * category may take a moment; a later click replaces an earlier one that is still loading.
+ */
+export function applyEntry(entryOrId: Entry | string, mode: 'replace' | 'add'): Promise<void> {
   const entry = typeof entryOrId === 'string' ? getEntry(entryOrId) : entryOrId;
-  if (!entry) return;
+  if (!entry) return Promise.resolve();
+  const ticket = ++applying;
+  useView.getState().set({ loadingEntry: entry.id });
+  return ensureEntry(entry).then(
+    () => {
+      if (ticket !== applying && mode === 'replace') return;
+      applyLoadedEntry(entry, mode);
+    },
+    (e) => {
+      useView.getState().set({ loadError: `Could not load “${entry.id}”: ${e instanceof Error ? e.message : String(e)}` });
+    },
+  ).finally(() => {
+    if (ticket === applying) useView.getState().set({ loadingEntry: null });
+  });
+}
+
+function applyLoadedEntry(entry: Entry, mode: 'replace' | 'add') {
   if (entry.role === 'behaviour') return applyBehaviour(entry);
   const fresh = layersFromEntry(entry);
   if (fresh.length === 0) return;

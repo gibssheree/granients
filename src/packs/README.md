@@ -1,6 +1,9 @@
 # Writing a renderer pack
 
-A pack is one folder, `src/packs/<category key>/`. Any `.ts` file in it may export `generators` (renderer code) and/or `entries` (what appears in the library). Files are found by name, so adding a pack never edits a shared file. By convention `manifest.ts` holds the entries and each renderer has its own file.
+A pack is one folder, `src/packs/<category key>/`. Files are found by name, so adding a pack never edits a shared file.
+
+- `manifest.ts` exports `entries` (what appears in the library). It loads with the app, so keep it to data: no renderer code, and imports only of types or small constants.
+- Every other file exports `generators` (renderer code). The app downloads a folder's renderers the first time a layer, thumbnail or export needs one, so **a renderer id must start with its folder name** (`retro.synthwave` in `retro/`; a trailing "s" may be dropped, as in `texture.grain` in `textures/`). QA reports any renderer whose id does not match its folder.
 
 Category keys and the exact item names are in `src/catalog/spec.ts`. An entry id is `<key>/<slug of the name>`, for example `liquid/ink-in-water`. An id that is not in the catalogue is reported by QA.
 

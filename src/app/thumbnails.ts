@@ -1,11 +1,12 @@
 import type { Scene } from '@/engine/engine';
 import { hashString } from '@/engine/rng';
 import type { Entry, Layer } from '@/engine/types';
-import { getEntry, getGenerator } from '@/registry';
+import { ensureEntry, getEntry, getGenerator } from '@/registry';
 import { getThumb, putThumb } from '@/state/persistence';
 import { withBehaviour } from '@/state/actions';
 import { layersFromEntry } from '@/state/project';
 import { stage } from './stage';
+import { svgThumbnail } from './vectorFallback';
 
 export const THUMB_W = 320;
 export const THUMB_H = 200;
@@ -80,7 +81,16 @@ async function build(entry: Entry): Promise<string | null> {
   const engine = await stage.whenReady();
   // Text must be drawn with the real font before the result is cached.
   await document.fonts?.load('400 16px "Inter Variable"').catch(() => undefined);
+  // The style's code (and its preview picture's, for effects and behaviours) may not be loaded yet.
+  const baseId = entry.previewBase ?? (entry.role === 'behaviour' ? BEHAVIOUR_PREVIEW_BASE : EFFECT_PREVIEW_BASE);
+  const base = entry.role === 'generator' || entry.role === 'direction' ? [] : (getEntry(baseId)?.layers ?? []).map((l) => l.generator);
+  await ensureEntry(entry, base);
   const layers = previewLayers(entry);
+  if (!engine) {
+    // No WebGL2: vector styles can still show themselves as SVG (not cached: drawing is cheap).
+    const svg = svgThumbnail(layers, previewScene(layers, entry.look), THUMB_W, THUMB_H, entry.previewTime ?? 3.3);
+    return svg ? URL.createObjectURL(svg) : null;
+  }
   let pixels: Uint8Array;
   try {
     // Simulations are run from the start to reach a frame, so use an early one to keep thumbnails quick.
@@ -102,6 +112,7 @@ export async function renderLayersThumbnail(source: Layer[], look: { background?
   const layers = source.map((l, i) => ({ ...l, id: `tmp:preset:${i}` }));
   const base = previewScene(layers);
   const scene: Scene = { ...base, canvas: { ...base.canvas, background: look.background ?? base.canvas.background }, adjust: look.adjust ?? base.adjust, timeline: { duration: look.duration ?? 10 } };
+  if (!engine) return svgThumbnail(layers, scene, THUMB_W, THUMB_H, 3.3);
   let pixels: Uint8Array;
   try {
     const stateful = layers.some((l) => getGenerator(l.generatorId)?.caps.stateful);

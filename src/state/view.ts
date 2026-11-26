@@ -13,6 +13,10 @@ interface ViewState {
   codeOpen: boolean;
   /** Which side panel is open as a drawer on narrow screens. */
   drawer: 'none' | 'library' | 'inspector';
+  /** Library entry whose renderer code is downloading after a click. */
+  loadingEntry: string | null;
+  /** A download of style code that failed (offline, for example). */
+  loadError: string | null;
   set(patch: Partial<Omit<ViewState, 'set'>>): void;
 }
 
@@ -26,6 +30,8 @@ export const useView = create<ViewState>()((set) => ({
   variationsOpen: false,
   codeOpen: false,
   drawer: 'none',
+  loadingEntry: null,
+  loadError: null,
   set: (patch) => set(patch),
 }));
 

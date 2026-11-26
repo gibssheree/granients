@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { uid } from '@/engine/rng';
 import type { Layer } from '@/engine/types';
-import { isEffectRenderer } from '@/registry';
+import { ensureRenderers, isEffectRenderer } from '@/registry';
 import { deletePresetRecord, listPresetRecords, putPresetRecord, type StoredPreset } from './persistence';
 import { reviveLayers } from './project';
 import { useStudio } from './store';
@@ -72,9 +72,10 @@ function freshLayers(preset: StoredPreset): Layer[] {
 /**
  * Use a preset. A layer preset replaces the selected layer (or is added above it); a composition
  * replaces every layer and takes its background, adjustments and loop length (or adds its layers on top).
- * Returns a warning when part of it could not be used.
+ * Returns a warning when part of it could not be used. Loads the renderer code it needs first.
  */
-export function applyPreset(preset: StoredPreset, mode: 'replace' | 'add'): string | null {
+export async function applyPreset(preset: StoredPreset, mode: 'replace' | 'add'): Promise<string | null> {
+  await ensureRenderers(preset.layers.map((l) => l.generatorId));
   const fresh = freshLayers(preset);
   const missing = preset.layers.length - fresh.length;
   const warning = missing > 0 ? `${missing} layer${missing > 1 ? 's use styles' : ' uses a style'} this version does not have.` : null;

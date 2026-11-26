@@ -1,5 +1,6 @@
 import type { Project } from '@/engine/types';
 import { uid } from '@/engine/rng';
+import { ensureRenderers } from '@/registry';
 import { newProject, reviveProject } from './project';
 import { usePrefs } from './prefs';
 import { useStudio } from './store';
@@ -36,13 +37,33 @@ function openDb(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
+/** Database errors in plain words; the browser's own messages are terse. */
+function explain(error: DOMException | Error | null): Error {
+  if (error?.name === 'QuotaExceededError') {
+    return new Error('This device has run out of space for saved work. Delete old projects or presets (Projects menu, Mine in the library), or keep this one as a project file.');
+  }
+  if (error?.name === 'InvalidStateError' || error?.name === 'UnknownError') {
+    return new Error('The browser’s local storage is not available (private browsing can turn it off). Keep your work as a project file from the Projects menu.');
+  }
+  return error instanceof Error ? error : new Error('The local database could not save this.');
+}
+
 function request<T>(store: string, mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return openDb().then(
     (db) =>
       new Promise<T>((resolve, reject) => {
-        const req = run(db.transaction(store, mode).objectStore(store));
+        let tx: IDBTransaction;
+        try {
+          tx = db.transaction(store, mode);
+        } catch (e) {
+          reject(explain(e as DOMException));
+          return;
+        }
+        const req = run(tx.objectStore(store));
         req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        req.onerror = () => reject(explain(req.error));
+        // A full disk is often reported on the transaction rather than the request.
+        tx.onabort = () => reject(explain(tx.error));
       }),
   );
 }
@@ -83,6 +104,8 @@ export async function saveNow(): Promise<void> {
 export async function openProject(id: string): Promise<boolean> {
   const raw = await request<Project | undefined>(PROJECTS, 'readonly', (s) => s.get(id));
   if (!raw) return false;
+  // Load the styles this project uses before checking its layers, or they would be dropped as unknown.
+  await ensureRenderers((raw.layers ?? []).map((l) => l.generatorId));
   useStudio.getState().load(reviveProject(raw));
   usePrefs.getState().set({ lastProjectId: id });
   return true;
@@ -125,6 +148,7 @@ export async function importProjectFile(file: File): Promise<string | null> {
     throw new Error(`“${file.name}” is not a project file (it is not valid JSON).`);
   }
   if (data?.format !== PROJECT_FILE_FORMAT || !data.project || !Array.isArray(data.project.layers)) throw new Error(`“${file.name}” is not a Generative Studio project file.`);
+  await ensureRenderers(data.project.layers.map((l) => l?.generatorId).filter((id): id is string => typeof id === 'string'));
   const revived = reviveProject(data.project);
   const dropped = data.project.layers.length - revived.layers.length;
   await saveNow();

@@ -54,7 +54,7 @@ Requires a browser with WebGL2 (current Chrome, Edge, Firefox or Safari). Video 
 Vite, React, TypeScript, Tailwind, Zustand and Three.js (sharing the studio's single WebGL2 context). Video muxing uses Mediabunny, GIF encoding gifenc; both load only when you export.
 
 - `src/engine/`: the renderer contract and compositor (layers render to textures, are blended with premultiplied alpha, then a final adjustments pass), plus helpers for shaders, multi-pass effects, simulations, particles, vector drawing (Canvas and SVG from the same code), Three.js scenes, text, motion and offline audio analysis.
-- `src/packs/<category>/`: one folder per category; each file may export `generators` (renderers) and `entries` (library cards). Packs are discovered automatically. **`src/packs/README.md` is the guide to writing one.**
+- `src/packs/<category>/`: one folder per category. `manifest.ts` holds the library cards and loads with the app; the renderer code in the other files downloads a category at a time, the first time it is needed (see `src/registry.ts`), so the app starts with about 250 kB instead of the whole library. Packs are discovered automatically. **`src/packs/README.md` is the guide to writing one.**
 - `src/catalog/spec.ts`: the frozen list of 377 styles. A style appears in the library only once a pack provides it and it passes QA.
 - `src/app/`, `src/ui/`, `src/state/`, `src/export/`: interface, controls, document store (undo, autosave), exporters.
 - `src/qa/` and `scripts/qa.mjs`: automated QA.
@@ -67,7 +67,11 @@ Vite, React, TypeScript, Tailwind, Zustand and Three.js (sharing the studio's si
 pnpm qa --pack retro,glitch        # some categories
 pnpm qa --entry type/liquid-typography   # one style, with three large frames
 QA_PARALLEL=1 pnpm qa              # one browser at a time (cooler, slower)
+pnpm qa:safari                     # the same checks in Safari (look-alikes excepted), through safaridriver
+pnpm qa:safari --smoke             # the app in Safari: a style from every category, then every export
 ```
+
+Safari needs a one-time setup: run `sudo safaridriver --enable`, then in Safari turn on Settings → Advanced → "Show features for web developers" and Develop → "Allow Remote Automation". Safari opens its own window while the checks run.
 
 ## Approximations
 
@@ -97,4 +101,5 @@ Ten more are **variants**: another style's renderer with clearly different setti
 - Pointer, scroll, clicks and drags in exports follow a simulated path so exports are repeatable; recorded live input is not replayed.
 - Text in the serif, monospace and condensed styles uses system fonts, which differ between computers (Inter, used everywhere else, is bundled).
 - Some styles cannot be exported in tiles (blurs that read neighbouring pixels, 3D anti-aliasing at seams); they are limited to one render pass, up to 8192 px on the long side, and the export dialog says which layer is the cause.
-- Without WebGL2 the studio shows a message instead of rendering.
+- Without WebGL2 (or with `?webgl=off` in the address, to try it), only vector styles and the linear, radial and conic gradients are drawn, as live SVG and CSS; other layers are listed as not shown, and image, video and GIF export need WebGL2. SVG and CSS export still work.
+- Tested in Chrome and Safari 27: the full QA passes in both. WebP export is not offered in Safari, which cannot encode it. Firefox has not been checked.

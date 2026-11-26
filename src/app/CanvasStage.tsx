@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronDown, CircleAlert, Grid3x3, Maximize, Mic, MousePointer2, Music, Scan, Square, X, ZoomIn, ZoomOut } from 'lucide-react';
-import type { ParamDef, Vec2 } from '@/engine/types';
+import type { Layer, ParamDef, Project, Vec2 } from '@/engine/types';
 import { getGenerator } from '@/registry';
 import { setCanvas, setParam } from '@/state/actions';
 import { usePrefs } from '@/state/prefs';
@@ -13,8 +13,99 @@ import { inputs, type InputMode } from './inputs';
 import { setCurrentFitZoom, toggleFullscreen, zoomBy } from './shortcuts';
 import { clock } from '@/state/clock';
 import { stage } from './stage';
+import { drawableLayers, fallbackKind, hiddenLayers, layerCss, layerSvg } from './vectorFallback';
+import { CSS_BLEND } from '@/export/svg';
 
 const PAD = 28;
+
+/** Without WebGL2: the drawable layers stacked where the canvas would be (vectors as live SVG, gradients as CSS). */
+function VectorFallback({ width, height }: { width: number; height: number }) {
+  const project = useStudio((s) => s.project);
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 isolate overflow-hidden" style={{ background: project.canvas.transparent ? undefined : project.canvas.background }}>
+      {project.layers.map((layer) => {
+        const kind = layer.visible && layer.opacity > 0 ? fallbackKind(layer) : null;
+        if (!kind) return null;
+        const style = { opacity: layer.opacity, mixBlendMode: CSS_BLEND[layer.blend] as React.CSSProperties['mixBlendMode'] };
+        return kind === 'svg' ? <SvgLayer key={layer.id} project={project} layer={layer} width={width} height={height} style={style} /> : <CssLayer key={layer.id} project={project} layer={layer} style={style} />;
+      })}
+    </div>
+  );
+}
+
+function SvgLayer({ project, layer, width, height, style }: { project: Project; layer: Layer; width: number; height: number; style: React.CSSProperties }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let last = 0;
+    const draw = () => {
+      if (ref.current) ref.current.innerHTML = layerSvg(project, layer, clock.time, width, height);
+    };
+    draw();
+    // About 20 frames a second is plenty for a fallback and keeps the page responsive.
+    return clock.onTime(() => {
+      const now = performance.now();
+      if (now - last < 50) return;
+      last = now;
+      draw();
+    });
+  }, [project, layer, width, height]);
+  return <div ref={ref} className="absolute inset-0 [&>svg]:block [&>svg]:size-full" style={style} />;
+}
+
+function CssLayer({ project, layer, style }: { project: Project; layer: Layer; style: React.CSSProperties }) {
+  const className = `fb-${layer.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  return (
+    <>
+      <style>{layerCss(project, layer, className)}</style>
+      <div className={`absolute inset-0 ${className}`} style={style} />
+    </>
+  );
+}
+
+/** A failed save is shown where it will be noticed, not only on the save button. */
+function SaveErrorNotice() {
+  const status = useStudio((s) => s.saveStatus);
+  const message = useStudio((s) => s.saveError);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  if (status !== 'error' || !message || dismissed === message) return null;
+  return (
+    <div role="alert" className="surface absolute bottom-3 left-3 right-3 z-10 mx-auto flex max-w-[560px] items-start gap-2 px-3 py-2 text-[11.5px] leading-snug text-fg-2">
+      <CircleAlert size={14} className="mt-px flex-none text-danger" />
+      <span className="min-w-0 flex-1">
+        <span className="font-medium text-fg">Your latest changes are not saved.</span> {message}
+      </span>
+      <IconButton label="Dismiss" small onClick={() => setDismissed(message)}>
+        <X size={12} />
+      </IconButton>
+    </div>
+  );
+}
+
+function FallbackNotice() {
+  const layers = useStudio((s) => s.project.layers);
+  const drawn = drawableLayers(layers).length;
+  const hidden = hiddenLayers(layers);
+  if (drawn === 0) {
+    return (
+      <div className="absolute inset-0 flex items-center justify-center p-6">
+        <div className="surface max-w-[400px] p-4 text-center">
+          <CircleAlert size={18} className="mx-auto mb-2 text-danger" />
+          <div className="font-medium">The preview cannot start</div>
+          <div className="mt-1 text-fg-2">
+            {stage.unavailable} Vector styles and the linear, radial and conic gradients still work without it; other styles need WebGL2. Try a current version of Chrome, Edge, Firefox or Safari, and check that hardware acceleration is turned on.
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div role="status" className="surface absolute left-3 right-3 top-3 mx-auto max-w-[560px] px-3 py-2 text-[11.5px] leading-snug text-fg-2">
+      <CircleAlert size={13} className="mr-1.5 inline align-[-2px] text-danger" />
+      WebGL2 is not available, so only vector styles and the linear, radial and conic gradients are drawn. They can still be exported, vector styles as SVG and gradients as CSS.
+      {hidden.length > 0 && ` Not shown: ${hidden.map((l) => l.name).join(', ')}.`}
+    </div>
+  );
+}
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /* ------------------------------------------------------------ point handles */
@@ -79,9 +170,9 @@ function Handles({ width, height }: { width: number; height: number }) {
         <button
           key={h.key}
           type="button"
-          aria-label={`${h.label}: drag to move`}
-          title={`${h.label} · drag to move`}
-          className="pointer-events-auto absolute size-[18px] -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.5)] transition-transform hover:scale-110 active:scale-95 active:cursor-grabbing"
+          aria-label={`${h.label}: drag, or use the arrow keys, to move`}
+          title={`${h.label} · drag to move (arrow keys nudge it)`}
+          className="touch-hit pointer-events-auto absolute size-[18px] -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.55),0_2px_6px_rgb(0_0_0/0.5)] transition-transform hover:scale-110 active:scale-95 active:cursor-grabbing"
           style={{ left: h.pos[0] * width, top: h.pos[1] * height, background: h.color ?? 'rgb(255 255 255 / 0.18)' }}
           onPointerDown={(e) => {
             if (e.button !== 0) return;
@@ -399,6 +490,19 @@ export function CanvasStage() {
 
   const pan = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const gesture = useRef<{ id: number; x: number; y: number; startX: number; startY: number; moved: boolean } | null>(null);
+  // Two-finger pinch on touch screens: zoom about the fingers and pan with them.
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; mx: number; my: number } | null>(null);
+  const measurePinch = () => {
+    const [a, b] = [...touches.current.values()];
+    const r = wrap.current!.getBoundingClientRect();
+    return { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2 - r.left - r.width / 2, my: (a.y + b.y) / 2 - r.top - r.height / 2 };
+  };
+  const endTouch = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'touch') return;
+    touches.current.delete(e.pointerId);
+    if (touches.current.size < 2) pinch.current = null;
+  };
   const layerNames = useStudio((s) => s.project.layers);
   // Shader-playground layers keep drawing their last working code and show errors in their editor.
   const errors = stage.engine
@@ -433,6 +537,34 @@ export function CanvasStage() {
         onDoubleClick={(e) => {
           if (e.target === e.currentTarget) view.set({ zoom: 'fit', panX: 0, panY: 0 });
         }}
+        onPointerDownCapture={(e) => {
+          if (e.pointerType !== 'touch') return;
+          touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (touches.current.size === 2) {
+            // A second finger turns a drag into a pinch.
+            pan.current = null;
+            gesture.current = null;
+            pinch.current = measurePinch();
+          }
+        }}
+        onPointerMoveCapture={(e) => {
+          if (e.pointerType !== 'touch' || !touches.current.has(e.pointerId)) return;
+          touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          const before = pinch.current;
+          if (touches.current.size !== 2 || !before) return;
+          e.stopPropagation();
+          const now = measurePinch();
+          const v = useView.getState();
+          const current = v.zoom === 'fit' ? fitRef.current : v.zoom;
+          const panX = v.zoom === 'fit' ? 0 : v.panX;
+          const panY = v.zoom === 'fit' ? 0 : v.panY;
+          const next = clamp(current * (now.dist / before.dist), ZOOM_MIN, ZOOM_MAX);
+          const k = next / current;
+          v.set({ zoom: next, panX: before.mx - (before.mx - panX) * k + now.mx - before.mx, panY: before.my - (before.my - panY) * k + now.my - before.my });
+          pinch.current = now;
+        }}
+        onPointerUpCapture={endTouch}
+        onPointerCancelCapture={endTouch}
         onPointerDown={(e) => {
           const v = useView.getState();
           if (v.zoom === 'fit' || (e.button !== 0 && e.button !== 1)) return;
@@ -479,19 +611,13 @@ export function CanvasStage() {
           onPointerCancel={() => (gesture.current = null)}
         >
           <canvas ref={canvasRef} className="block size-full" aria-label="Artwork preview" />
+          {stage.unavailable && <VectorFallback width={cssW} height={cssH} />}
           {!view.preview && <Guides grid={showGrid} safe={showSafeArea} />}
           {!view.preview && <Handles width={cssW} height={cssH} />}
         </div>
 
-        {stage.unavailable && (
-          <div className="absolute inset-0 flex items-center justify-center p-6">
-            <div className="surface max-w-[380px] p-4 text-center">
-              <CircleAlert size={18} className="mx-auto mb-2 text-danger" />
-              <div className="font-medium">The preview cannot start</div>
-              <div className="mt-1 text-fg-2">{stage.unavailable} Try a current version of Chrome, Edge, Firefox or Safari, and check that hardware acceleration is turned on.</div>
-            </div>
-          </div>
-        )}
+        {stage.unavailable && <FallbackNotice />}
+        <SaveErrorNotice />
 
         {errors.length > 0 && !view.preview && (
           <div className="surface absolute bottom-3 left-3 max-h-[40%] max-w-[min(520px,calc(100%-24px))] overflow-auto p-2.5">

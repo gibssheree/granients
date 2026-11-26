@@ -79,6 +79,7 @@ export interface GroupOptions {
 
 const n = (v: number) => (Number.isFinite(v) ? String(Math.round(v * 100) / 100) : '0');
 
+
 /**
  * Drawing calls shared by the Canvas and SVG backends, so one `draw` function renders the preview
  * and exports as real vector SVG. Coordinates are artwork pixels with the origin at the top-left.
@@ -430,23 +431,58 @@ export function defineVector(def: VectorDef): Generator {
       let c2d: Ctx2D | null = null;
       let texture: WebGLTexture | null = null;
       let last: unknown[] = [];
+      /** The whole artwork, drawn once for the tiles of a large export. */
+      let full: { canvas: OffscreenCanvas | HTMLCanvasElement; key: unknown[] } | null = null;
+
+      const makeCanvas = (w: number, h: number) => (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
+      const drawInto = (target: Ctx2D, w: number, h: number, x: number, y: number, frame: Frame) => {
+        target.setTransform(1, 0, 0, 1, 0, 0);
+        target.globalAlpha = 1;
+        target.clearRect(0, 0, w, h);
+        target.translate(-x, -y);
+        def.draw(new CanvasSurface(target, frame.width, frame.height), vectorFrame(frame));
+      };
+      const same = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
       return {
         render(frame, target) {
           const { x, y, w, h } = frame.tile;
           const key = [frame.params, frame.palette, frame.seed, x, y, w, h, frame.width, frame.height, animated ? frame.time : 0, frame.duration, fontsVersion];
-          const changed = key.length !== last.length || key.some((v, i) => v !== last[i]);
-          if (changed || !texture) {
+          if (!same(key, last) || !texture) {
             if (!canvas || canvas.width !== w || canvas.height !== h) {
-              canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+              canvas = makeCanvas(w, h);
               c2d = canvas.getContext('2d') as Ctx2D | null;
             }
             if (!c2d) throw new Error('This browser cannot create a 2D drawing surface.');
-            c2d.setTransform(1, 0, 0, 1, 0, 0);
-            c2d.globalAlpha = 1;
-            c2d.clearRect(0, 0, w, h);
-            c2d.translate(-x, -y);
-            def.draw(new CanvasSurface(c2d, frame.width, frame.height), vectorFrame(frame));
+            const whole = x === 0 && y === 0 && w === frame.width && h === frame.height;
+            if (whole) {
+              full = null;
+              drawInto(c2d, w, h, 0, 0, frame);
+            } else {
+              // A tile of a large export. Browsers anti-alias a small canvas differently from a big one
+              // (Safari even switches between GPU and CPU drawing by size), so draw the whole artwork
+              // once and copy this tile out of it: the tiles then match the single picture exactly.
+              const fullKey = [frame.params, frame.palette, frame.seed, frame.width, frame.height, animated ? frame.time : 0, frame.duration, fontsVersion];
+              if (!full || !same(full.key, fullKey)) {
+                full = null;
+                const big = makeCanvas(frame.width, frame.height);
+                const bigCtx = big.getContext('2d') as Ctx2D | null;
+                if (bigCtx) {
+                  drawInto(bigCtx, frame.width, frame.height, 0, 0, frame);
+                  full = { canvas: big, key: fullKey };
+                }
+              }
+              if (full) {
+                c2d.setTransform(1, 0, 0, 1, 0, 0);
+                c2d.globalAlpha = 1;
+                c2d.imageSmoothingEnabled = false;
+                c2d.clearRect(0, 0, w, h);
+                c2d.drawImage(full.canvas as CanvasImageSource, x, y, w, h, 0, 0, w, h);
+              } else {
+                // Too big for one canvas in this browser: draw just the tile.
+                drawInto(c2d, w, h, x, y, frame);
+              }
+            }
 
             texture ??= ctx.createTexture(1, 1, null, { filter: 'nearest' });
             gl.activeTexture(gl.TEXTURE0);
@@ -468,6 +504,7 @@ export function defineVector(def: VectorDef): Generator {
           texture = null;
           canvas = null;
           c2d = null;
+          full = null;
         },
       };
     },

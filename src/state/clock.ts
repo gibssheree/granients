@@ -79,7 +79,8 @@ class Clock {
   /** Advance by real elapsed seconds. Returns true if the time changed. */
   advance(dt: number, duration: number, loop: boolean): boolean {
     if (!this.playing) return false;
-    let t = this.time + dt * this.speed;
+    // A frame timestamp can be a little earlier than the last one seen, so never step backwards.
+    let t = Math.max(0, this.time + Math.max(0, dt) * this.speed);
     if (t >= duration) {
       if (loop) t %= duration;
       else {

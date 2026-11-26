@@ -22,7 +22,7 @@ import { meshMemory } from '@/engine/mesh';
 import { resolveParams } from '@/engine/params';
 import { randomizeLayer } from '@/engine/randomize';
 import { BLEND_MODES, type Entry, type Frame, type Layer } from '@/engine/types';
-import { COVERAGE, LIBRARY, getEntry, getGenerator, registryProblems } from '@/registry';
+import { COVERAGE, LIBRARY, getEntry, getGenerator, loadAllRenderers, registryProblems } from '@/registry';
 
 const W = 256;
 const H = 160;
@@ -526,6 +526,8 @@ async function run() {
 
   // Text in vector styles must use the real font, not a fallback.
   await document.fonts.load('400 16px "Inter Variable"').catch(() => undefined);
+  // The app loads style code a category at a time; QA checks everything, so load it all.
+  await loadAllRenderers();
 
   const canvas = document.createElement('canvas');
   let engine: Engine;

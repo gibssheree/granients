@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookmarkPlus, ChevronRight, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react';
+import { BookmarkPlus, ChevronRight, LoaderCircle, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react';
 import { CATEGORIES } from '@/catalog/spec';
 import type { Fidelity } from '@/engine/types';
 import { COVERAGE, LIBRARY, type LibraryItem } from '@/registry';
@@ -7,6 +7,7 @@ import { applyEntry } from '@/state/actions';
 import { usePrefs } from '@/state/prefs';
 import { applyPreset, deletePreset, renamePreset, usePresets, type UserPreset } from '@/state/presets';
 import { useStudio } from '@/state/store';
+import { useView } from '@/state/view';
 import { IconButton, Segmented, cx } from '@/ui/controls';
 import { cachedThumbnail, thumbnail } from './thumbnails';
 
@@ -52,6 +53,7 @@ function Thumb({ id, name }: { id: string; name: string }) {
 function Card({ item, active }: { item: LibraryItem; active: boolean }) {
   const favorite = usePrefs((s) => s.favorites.includes(item.id));
   const toggleFavorite = usePrefs((s) => s.toggleFavorite);
+  const loading = useView((s) => s.loadingEntry === item.id);
   const role = item.entry.role;
   const isEffect = role === 'effect';
   const hint =
@@ -71,8 +73,13 @@ function Card({ item, active }: { item: LibraryItem; active: boolean }) {
         title={`${item.entry.description}\n\n${hint}`}
         onClick={() => applyEntry(item.entry, 'replace')}
       >
-        <div className={cx('rounded-[8px] transition-shadow', active && 'shadow-[0_0_0_1.5px_var(--color-accent)]')}>
+        <div className={cx('relative rounded-[8px] transition-shadow', active && 'shadow-[0_0_0_1.5px_var(--color-accent)]')}>
           <Thumb id={item.id} name={item.name} />
+          {loading && (
+            <div className="absolute inset-0 flex items-center justify-center rounded-[7px] bg-black/45" role="status" aria-label={`Loading ${item.name}`}>
+              <LoaderCircle size={18} className="animate-spin text-white" />
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-1 px-[3px] pb-[2px] pt-[5px]">
           <span className="min-w-0 flex-1 truncate text-[11.5px] text-fg">{item.name}</span>
@@ -102,7 +109,7 @@ function PresetCard({ preset }: { preset: UserPreset }) {
   const [renaming, setRenaming] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const layers = preset.layers.length;
-  const use = (mode: 'replace' | 'add') => setNote(applyPreset(preset, mode));
+  const use = (mode: 'replace' | 'add') => void applyPreset(preset, mode).then(setNote, (e) => setNote(e instanceof Error ? e.message : String(e)));
 
   return (
     <div className="group relative">
@@ -218,6 +225,8 @@ export function Library() {
   const collapsed = usePrefs((s) => s.collapsed);
   const setPrefs = usePrefs((s) => s.set);
   const activeEntry = useStudio((s) => s.project.layers.find((l) => l.id === s.selectedId)?.entryId ?? null);
+  const loadError = useView((s) => s.loadError);
+  const setView = useView((s) => s.set);
 
   useEffect(() => {
     if (filter === 'mine' && !usePresets.getState().loaded) void usePresets.getState().refresh();
@@ -319,6 +328,14 @@ export function Library() {
         })}
       </div>
 
+      {loadError && (
+        <div role="alert" className="flex flex-none items-start gap-2 border-t border-line px-3 py-2 text-[11.5px] leading-snug text-danger">
+          <span className="min-w-0 flex-1">{loadError} Check your connection and try again.</span>
+          <IconButton label="Dismiss" small onClick={() => setView({ loadError: null })}>
+            <X size={12} />
+          </IconButton>
+        </div>
+      )}
       <div className="flex-none border-t border-line px-3 py-2" title="Styles are added pack by pack. Only finished, tested styles are listed.">
         <div className="flex items-center justify-between text-[11px] text-fg-3">
           <span>
