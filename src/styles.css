@@ -603,16 +603,9 @@
     animation: row-in 260ms var(--ease-out) both;
   }
 
-  /* The logo's spark takes a lap when you hover it. */
-  .logo-mark .logo-spark {
-    transform-origin: 32px 32px;
-    transform-box: view-box;
-  }
-  .logo-hover:hover .logo-spark {
-    animation: orbit 900ms var(--ease-in-out);
-  }
-  .logo-hover:hover .logo-ring {
-    animation: ring-pulse 900ms var(--ease-in-out);
+  /* The paint in the logo gets one stir when you hover it. */
+  .logo-hover:hover .logo-mark {
+    animation: mark-stir 900ms var(--ease-in-out);
   }
 }
 
@@ -634,14 +627,13 @@
     transform: translateY(-4px);
   }
 }
-@keyframes orbit {
+@keyframes mark-stir {
+  50% {
+    transform: rotate(-180deg) scale(1.08);
+    filter: brightness(1.12) saturate(1.2);
+  }
   to {
     transform: rotate(-360deg);
-  }
-}
-@keyframes ring-pulse {
-  50% {
-    filter: brightness(1.25) saturate(1.2);
   }
 }
 

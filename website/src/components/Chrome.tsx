@@ -8,9 +8,9 @@ import { ArrowUpRight } from './icons';
 
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <img src="/mark.png" alt="" width={24} height={24} className="size-6 rounded-full shadow-[0_0_0_1px_rgb(0_0_0/0.06)]" />
-      <span className="text-[15px] font-semibold tracking-[-0.02em]">granients</span>
+    <span className={`brand ${className}`}>
+      <img src="/mark.png" alt="" width={32} height={32} className="brand-mark" />
+      <span className="brand-name">granients</span>
     </span>
   );
 }
@@ -80,7 +80,7 @@ export function Header() {
         Skip to content
       </a>
       <div className="nav-pill pointer-events-auto" data-hidden={hidden}>
-        <Link href="/" className="rounded-full" aria-label="Granients home">
+        <Link href="/" className="flex rounded-full" aria-label="Granients home">
           <Wordmark />
         </Link>
         <nav aria-label="Main" className="flex items-center gap-0.5">

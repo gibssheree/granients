@@ -43,28 +43,12 @@ export function useIsNarrow() {
   );
 }
 
-/** The mark: a "G" drawn as an open orbit with a spark where the loop opens. Same drawing as public/favicon.svg. */
+/**
+ * The mark: an acrylic pour in the brand colours, rendered with the liquid/liquid-art style.
+ * The same image as the website's; website/scripts/render.html (job=icons) makes it.
+ */
 export function Logo({ size = 20 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="logo-mark flex-none">
-      <defs>
-        <linearGradient id="logo-tile" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#22222d" />
-          <stop offset="1" stopColor="#0c0c12" />
-        </linearGradient>
-        <linearGradient id="logo-ring" x1="13.5" y1="13.5" x2="50.5" y2="50.5" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#7ee8ff" />
-          <stop offset=".36" stopColor="#8f7cff" />
-          <stop offset=".68" stopColor="#ff5fb0" />
-          <stop offset="1" stopColor="#ffb26b" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="14" fill="url(#logo-tile)" />
-      <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#fff" strokeOpacity=".09" />
-      <path className="logo-ring" d="M45.31 19.15 A18.5 18.5 0 1 0 50.43 33.61 L34.50 33.61" fill="none" stroke="url(#logo-ring)" strokeWidth="11.5" strokeLinecap="round" strokeLinejoin="round" />
-      <circle className="logo-spark" cx="52.11" cy="12.89" r="3.8" fill="#fff" />
-    </svg>
-  );
+  return <img src="/mark.png" width={size} height={size} alt="" aria-hidden="true" className="logo-mark flex-none rounded-full shadow-[0_0_0_1px_rgb(255_255_255/0.1)]" />;
 }
 
 function ProjectMenu() {
