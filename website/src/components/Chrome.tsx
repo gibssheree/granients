@@ -144,7 +144,7 @@ export function Footer() {
     };
   });
   return (
-    <footer ref={root} className="overflow-hidden border-t border-[var(--line)]">
+    <footer ref={root} className="overflow-hidden">
       <div className="wrap pt-16 pb-10 md:pt-24">
         <div className="grid-12 gap-y-12">
           <div className="col-span-12 md:col-span-5">
