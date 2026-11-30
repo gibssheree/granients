@@ -124,9 +124,10 @@ export function Terms() {
       <H>Other sites</H>
       <p>Links to other sites are provided for convenience. We do not control those sites and are not responsible for them.</p>
 
-      <H>Changes and law</H>
+      <H>Changes</H>
       <p>
-        We may update these terms; the current version is always on this page, with its date. They are governed by the law of <Fill value={OWNER.law} missing="governing law" />.
+        We may update these terms; the current version is always on this page, with its date.
+        {OWNER.law.trim() ? <> They are governed by the law of {OWNER.law}.</> : null}
       </p>
 
       <H>Contact</H>

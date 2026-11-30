@@ -29,10 +29,11 @@ The build writes a static HTML file for every page (`index.html`, `styles.html`,
 `styles/<category>/<slug>.html` for all 352 styles), each with its own title, description and share
 image, plus `404.html` and `robots.txt`. Any static host serves them at clean URLs, no rewrites needed.
 
-Set the address the site will live at to add canonical links, absolute share-image URLs and a sitemap:
+The site lives at https://granients.art, which the build uses for canonical links, absolute
+share-image URLs and the sitemap. To build for another address (a preview, say), set `SITE_URL`:
 
 ```bash
-SITE_URL=https://your.domain pnpm site:build
+SITE_URL=https://preview.example.com pnpm site:build
 ```
 
 ## Loading

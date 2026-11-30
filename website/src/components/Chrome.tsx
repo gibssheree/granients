@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react';
 import { Link, useRouter } from '../lib/router';
-import { INSTALL, NPM_URL, REPO_URL, STYLE_COUNT, VERSION, CDN } from '../lib/site';
+import { NPM_URL, REPO_URL, STYLE_COUNT, VERSION, CDN } from '../lib/site';
 import { useReveal } from '../lib/hooks';
 import { OWNER } from '../lib/owner';
 import { gsap, MOTION, useGsap } from '../lib/motion';
@@ -146,7 +146,6 @@ export function Footer() {
           <span>
             © {new Date().getFullYear()} {OWNER.name.trim() || 'The Granients authors'}
           </span>
-          <span className="font-mono">{INSTALL}</span>
         </div>
       </div>
     </footer>

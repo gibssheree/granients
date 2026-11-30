@@ -26,8 +26,8 @@ interface CatalogueStyle {
 const catalogue: { styles: CatalogueStyle[]; categories: unknown[] } = JSON.parse(readFileSync(resolve(pkg, 'dist/styles.json'), 'utf8'));
 const { version: VERSION } = JSON.parse(readFileSync(resolve(pkg, 'package.json'), 'utf8')) as { version: string };
 
-/** Where the site will live, for canonical links, absolute share images and the sitemap. Optional. */
-const SITE_URL = (process.env.SITE_URL ?? '').replace(/\/+$/, '');
+/** Where the site lives, for canonical links, absolute share images and the sitemap. Override with SITE_URL. */
+const SITE_URL = (process.env.SITE_URL ?? 'https://granients.art').replace(/\/+$/, '');
 
 /**
  * Serves the Claude skill zip straight from the package in dev, and copies it into the build,

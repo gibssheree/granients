@@ -7,7 +7,7 @@ export const OWNER = {
   name: '',
   /** An address for privacy and legal questions. */
   email: '',
-  /** Whose law governs the terms, e.g. 'England and Wales' or 'the Netherlands'. */
+  /** Whose law governs the terms, e.g. 'England and Wales' or 'the Netherlands'. Optional: the terms leave the clause out when empty. */
   law: '',
   /** The company that hosts the site, e.g. 'Vercel Inc.' or 'Cloudflare, Inc.'. Optional. */
   host: '',
@@ -17,4 +17,4 @@ export const OWNER = {
 export const LEGAL_UPDATED = '30 November 2026';
 
 /** The fields the legal pages cannot do without. */
-export const missingOwnerFields = () => (['name', 'email', 'law'] as const).filter((k) => !OWNER[k].trim());
+export const missingOwnerFields = () => (['name', 'email'] as const).filter((k) => !OWNER[k].trim());
