@@ -130,7 +130,15 @@
     font-family: var(--font-sans);
     font-size: 17px;
     line-height: 1.55;
-    font-feature-settings: 'ss01' 0;
+    /* Thinner, crisper text on macOS, proper kerning everywhere. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   ::selection {
@@ -212,6 +220,7 @@
   /* ---------- Type ---------- */
 
   .display {
+    text-wrap: balance;
     font-weight: 500;
     font-size: clamp(3.1rem, 8.4vw, 8rem);
     line-height: 0.93;
@@ -242,11 +251,14 @@
     text-wrap: pretty;
   }
 
+  /* Small eyebrow labels: the sans in capitals, tracked out. Monospace is kept for code. */
   .label {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 12px;
-    line-height: 1.4;
-    letter-spacing: 0.01em;
+    font-weight: 550;
+    line-height: 1.3;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--color-ink-3);
   }
 
@@ -307,7 +319,7 @@
 
   .legal p {
     margin: 0 0 14px;
-    font-size: 16.5px;
+    font-size: 17px;
     line-height: 1.65;
   }
 
@@ -959,11 +971,19 @@
 
   /* ---------- Footer wordmark, filled with a rendered still ---------- */
 
+  .wordmark-box {
+    --mx: 50%;
+    --my: 50%;
+    position: relative;
+    container-type: inline-size;
+    cursor: default;
+  }
+
   .wordmark-xl {
     display: block;
     font-weight: 600;
-    /* Sized so 'granients' spans the content width. */
-    font-size: clamp(4rem, 22.5vw, 19.5rem);
+    /* 'granients' is 3.38 times as wide as its size, so this fills the content width exactly. */
+    font-size: 29.4cqw;
     line-height: 0.9;
     padding-bottom: 0.06em;
     letter-spacing: -0.06em;
@@ -973,6 +993,52 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+  }
+
+  /* The same letters in the brand gradient, shown through a soft circle that follows the pointer. */
+  .wordmark-glow {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, #7ee8ff, #8f7cff 25%, #ff5fb0 50%, #ffb26b 75%, #7ee8ff) 0 0 / 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-mask-image: radial-gradient(circle calc(var(--glow) * 26cqw) at var(--mx) var(--my), #000 35%, transparent 100%);
+    mask-image: radial-gradient(circle calc(var(--glow) * 26cqw) at var(--mx) var(--my), #000 35%, transparent 100%);
+    transition: --glow 700ms var(--ease-out);
+    animation: wordmark-flow 7s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .wordmark-box[data-on='true'] .wordmark-glow {
+    --glow: 1;
+    animation-play-state: running;
+  }
+
+  /* The creator credit turns into the brand gradient on hover. */
+  .creator {
+    transition: color 300ms var(--ease-out);
+  }
+
+  .creator-name {
+    font-weight: 550;
+    color: var(--color-ink);
+    background: linear-gradient(100deg, #36b8d8, #8f7cff 30%, #e8489a 60%, #f0943f 85%, #36b8d8) 0 0 / 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    transition: color 400ms var(--ease-out);
+  }
+
+  .creator:hover .creator-name,
+  .creator:focus-visible .creator-name {
+    color: transparent;
+    animation: wordmark-flow 3s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wordmark-glow,
+    .creator:hover .creator-name {
+      animation: none;
+    }
   }
 
   /* ---------- Hero look switcher ---------- */
@@ -1608,5 +1674,18 @@
     height: 10px;
     flex-shrink: 0;
     border-radius: 3px;
+  }
+}
+
+/* How far the wordmark's gradient circle has opened, 0 to 1. Registered so it can transition. */
+@property --glow {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes wordmark-flow {
+  to {
+    background-position: 200% 0;
   }
 }

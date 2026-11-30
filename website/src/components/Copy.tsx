@@ -63,7 +63,7 @@ export function CopyCommand({ command, tone = 'light', className = '' }: { comma
     <button
       type="button"
       onClick={() => copy(command)}
-      className={`group inline-flex min-h-11 min-w-0 items-center gap-3 rounded-[22px] py-2 pr-2 pl-4 text-left font-mono text-[13.5px] transition-colors sm:text-[14px] ${tones[tone]} ${className}`}
+      className={`group inline-flex min-h-11 min-w-0 items-center gap-3 rounded-[22px] py-2 pr-2 pl-4 text-left font-mono text-[13px] transition-colors sm:text-[14px] ${tones[tone]} ${className}`}
       aria-label={`Copy command: ${command}`}
     >
       <span className="opacity-45 select-none" aria-hidden="true">

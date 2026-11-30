@@ -128,7 +128,7 @@ export function Performance() {
                       <i className={`weight-key weight-${w.key}`} aria-hidden="true" />
                       {w.label}
                     </span>
-                    <span className="tnum font-mono text-[12.5px] whitespace-nowrap">{w.value}</span>
+                    <span className="tnum font-mono text-[12px] whitespace-nowrap">{w.value}</span>
                   </li>
                 ))}
               </ul>

@@ -109,7 +109,7 @@ function Detail({ style }: { style: StyleInfo }) {
 
           <dl className="mt-8 border-t border-[var(--line)] text-[15px]">
             <Row term="Id">
-              <button type="button" onClick={() => idCopy.copy(id)} className="group inline-flex max-w-full items-center gap-2 font-mono text-[13.5px]" aria-label={`Copy id ${id}`}>
+              <button type="button" onClick={() => idCopy.copy(id)} className="group inline-flex max-w-full items-center gap-2 font-mono text-[13px]" aria-label={`Copy id ${id}`}>
                 <span className="truncate">{id}</span>
                 <span className="opacity-40 transition-opacity group-hover:opacity-100">{idCopy.copied ? <Check /> : <Copy />}</span>
               </button>

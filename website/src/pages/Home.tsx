@@ -143,7 +143,7 @@ function SkillChat() {
     <div ref={root} className="saas-card overflow-hidden !p-0 text-ink [color-scheme:light]">
       <div className="flex items-center justify-between border-b border-black/8 px-5 py-3">
         <span className="text-[13px] font-medium">Claude</span>
-        <span className="font-mono text-[12px] text-ink-3">Example</span>
+        <span className="label">Example</span>
       </div>
       <div className="min-h-[470px] space-y-4 p-5 md:p-6">
         <p className={`chat-in ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-[#f1f1ef] px-4 py-3 text-[15px] leading-snug text-ink ${done >= 1 ? 'is-in' : ''}`}>{SKILL_PROMPT}</p>
@@ -156,7 +156,7 @@ function SkillChat() {
         )}
         <div className={`chat-in space-y-4 ${done >= 3 ? 'is-in' : ''}`}>
           <p className="max-w-[90%] text-[15px] leading-snug">
-            A calm pick: <code className="font-mono text-[13.5px]">gradients/mesh-gradient</code> in your blue, slowed down, with the heading on top.
+            A calm pick: <code className="font-mono text-[13px]">gradients/mesh-gradient</code> in your blue, slowed down, with the heading on top.
           </p>
           <CodeBlock code={SKILL_REPLY} shown={shown} lang="tsx" title="Pricing.tsx" />
         </div>
@@ -217,7 +217,7 @@ function Closing() {
                       Download for claude.ai <Download />
                     </a>
                   </div>
-                  <p className="mt-3 text-[13.5px] text-snow/75">On claude.ai, upload it in Settings → Capabilities → Skills.</p>
+                  <p className="mt-3 text-[13px] text-snow/75">On claude.ai, upload it in Settings → Capabilities → Skills.</p>
                 </div>
               </div>
             </div>

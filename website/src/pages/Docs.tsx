@@ -378,7 +378,7 @@ function Toc({ current }: { current: string }) {
       <a
         href={`#${id}`}
         aria-current={current === id ? 'location' : undefined}
-        className={`block border-l py-1.5 pl-4 text-[14.5px] transition-colors ${current === id ? 'border-ink font-medium text-ink' : 'border-[var(--line)] text-ink-3 hover:text-ink'}`}
+        className={`block border-l py-1.5 pl-4 text-[14px] transition-colors ${current === id ? 'border-ink font-medium text-ink' : 'border-[var(--line)] text-ink-3 hover:text-ink'}`}
       >
         {label}
       </a>
@@ -453,13 +453,13 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-const P = ({ children }: { children: ReactNode }) => <p className="text-[16.5px] leading-[1.7]">{children}</p>;
+const P = ({ children }: { children: ReactNode }) => <p className="text-[17px] leading-[1.7]">{children}</p>;
 const H3 = ({ children }: { children: ReactNode }) => <h3 className="h3 !mt-10">{children}</h3>;
 
 function Table({ head, rows, mono = [] }: { head: string[]; rows: ReactNode[][]; mono?: number[] }) {
   return (
     <div className="-mx-[var(--gutter)] overflow-x-auto px-[var(--gutter)] sm:mx-0 sm:px-0">
-      <table className="w-full min-w-[560px] border-collapse text-left text-[14.5px]">
+      <table className="w-full min-w-[560px] border-collapse text-left text-[14px]">
         <thead>
           <tr className="border-b border-[var(--line-strong)]">
             {head.map((h, i) => (

@@ -337,7 +337,7 @@ export function Intro() {
               </p>
             </div>
             <div className="intro-end pointer-events-none absolute inset-x-0 bottom-[9vh] flex flex-col items-center gap-5 px-[var(--gutter)] text-center opacity-0">
-              <p className="font-mono text-[12px] text-snow/70">Hover a tile for its name. Click to open it.</p>
+              <p className="text-[13px] text-snow/75">Hover a tile for its name. Click to open it.</p>
               <Link href="/styles" data-magnetic className="btn btn-neon pointer-events-auto text-ink">
                 <span className="neon-ring" aria-hidden="true">
                   <span className="neon-spark" />

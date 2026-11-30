@@ -90,7 +90,7 @@ export function Header() {
               {n.label}
             </Link>
           ))}
-          <a href={NPM_URL} className="nav-link hidden font-mono !text-[12.5px] lg:inline-flex">
+          <a href={NPM_URL} className="nav-link hidden font-mono !text-[12px] lg:inline-flex">
             v{VERSION}
             <ArrowUpRight className="size-3.5" />
           </a>
@@ -107,8 +107,30 @@ export function Footer() {
   const root = useRef<HTMLElement>(null);
   useGsap(root, (mm) => {
     mm.add(MOTION, () => {
-      gsap.from('.wordmark-xl', { yPercent: 70, opacity: 0, duration: 1.4, ease: 'power4.out', scrollTrigger: { trigger: '.wordmark-xl', start: 'top 98%' } });
+      gsap.from('.wordmark-box', { yPercent: 40, opacity: 0, duration: 1.4, ease: 'power4.out', scrollTrigger: { trigger: '.wordmark-box', start: 'top 98%' } });
     });
+    // The wordmark lights up in the brand gradient around the pointer.
+    const box = root.current!.querySelector<HTMLElement>('.wordmark-box')!;
+    const move = (e: PointerEvent) => {
+      const r = box.getBoundingClientRect();
+      box.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      box.style.setProperty('--my', `${e.clientY - r.top}px`);
+    };
+    const on = (e: PointerEvent) => {
+      move(e);
+      box.dataset.on = 'true';
+    };
+    const off = () => (box.dataset.on = 'false');
+    box.addEventListener('pointerenter', on);
+    box.addEventListener('pointerdown', on);
+    box.addEventListener('pointermove', move);
+    box.addEventListener('pointerleave', off);
+    return () => {
+      box.removeEventListener('pointerenter', on);
+      box.removeEventListener('pointerdown', on);
+      box.removeEventListener('pointermove', move);
+      box.removeEventListener('pointerleave', off);
+    };
   });
   return (
     <footer ref={root} className="overflow-hidden border-t border-[var(--line)]">
@@ -139,16 +161,17 @@ export function Footer() {
             <Link href="/license">License</Link>
           </FooterCol>
         </div>
-        <span aria-hidden="true" className="wordmark-xl mt-20 select-none md:mt-28">
-          granients
-        </span>
+        <div aria-hidden="true" className="wordmark-box mt-20 select-none md:mt-28" data-on="false">
+          <span className="wordmark-xl">granients</span>
+          <span className="wordmark-xl wordmark-glow">granients</span>
+        </div>
         <div className="mt-8 flex flex-col gap-3 border-t border-[var(--line)] pt-6 text-[13px] text-ink-3 sm:flex-row sm:items-center sm:justify-between">
           <span>
             © {new Date().getFullYear()} {OWNER.name.trim() || 'The Granients authors'}
           </span>
-          <a href={CREATOR.url} className="group inline-flex items-center gap-1 transition-colors hover:text-ink">
-            Made by <span className="font-medium text-ink">{CREATOR.name}</span>
-            <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          <a href={CREATOR.url} className="creator group inline-flex items-center gap-1.5">
+            Made by <span className="creator-name">{CREATOR.name}</span>
+            <ArrowUpRight className="size-3.5 text-ink transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>
         </div>
       </div>
