@@ -30,6 +30,14 @@
         "site:dev"
       ],
       "port": 5191
+    },
+    {
+      "name": "render",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "website/scripts/render-server.mjs"
+      ],
+      "port": 5192
     }
   ]
 }

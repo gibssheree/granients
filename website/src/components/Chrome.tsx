@@ -5,12 +5,11 @@ import { useReveal } from '../lib/hooks';
 import { OWNER } from '../lib/owner';
 import { gsap, MOTION, useGsap } from '../lib/motion';
 import { ArrowUpRight } from './icons';
-import logo from '../logo.svg';
 
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <img src={logo} alt="" width={22} height={22} className="size-[22px]" />
+      <img src="/mark.png" alt="" width={24} height={24} className="size-6 rounded-full shadow-[0_0_0_1px_rgb(0_0_0/0.06)]" />
       <span className="text-[15px] font-semibold tracking-[-0.02em]">granients</span>
     </span>
   );

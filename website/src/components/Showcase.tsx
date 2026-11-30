@@ -5,7 +5,6 @@ import { gsap, MOTION, ScrollTrigger, useGsap } from '../lib/motion';
 import { SectionHead } from './Chrome';
 import { useHoverLive } from './HoverLive';
 import { ArrowUpRight } from './icons';
-import logo from '../logo.svg';
 
 type Slot = RefObject<HTMLDivElement | null>;
 
@@ -108,7 +107,7 @@ function SiteTile({ slot }: { slot: Slot }) {
       <div className="absolute inset-0 flex flex-col justify-between p-[max(20px,4.6cqw)] text-[#272350]">
         <div className="flex items-center justify-between text-[clamp(12px,1.6cqw,14px)]">
           <span className="flex items-center gap-2 font-semibold tracking-[-0.02em]">
-            <img src={logo} alt="" className="size-[1.45em]" /> granients
+            <img src="/mark.png" alt="" className="size-[1.45em] rounded-full" /> granients
           </span>
           <span className="flex items-center gap-[clamp(14px,2.6cqw,28px)] opacity-75">
             <span>Home</span>

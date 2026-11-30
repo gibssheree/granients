@@ -1,7 +1,7 @@
 // Renders the site's images with the package itself.
 //
 //   node website/scripts/render-server.mjs
-//   open http://127.0.0.1:5192/?job=thumbs   (or job=stills)
+//   open http://127.0.0.1:5192/?job=thumbs   (or job=stills, og, icons)
 //
 // The page draws each style with one controller and POSTs the snapshot back here;
 // this server writes it into website/public. Local only, no dependencies.
@@ -40,7 +40,7 @@ const server = createServer(async (req, res) => {
   try {
     if (req.method === 'POST' && url.pathname === '/save') {
       const rel = url.searchParams.get('path') ?? '';
-      if (!/^[a-z0-9/_-]+\.(webp|png|jpg)$/.test(rel)) throw Object.assign(new Error(`bad path ${rel}`), { code: 400 });
+      if (!/^[a-z0-9/_-]+\.(webp|png|jpg|ico)$/.test(rel)) throw Object.assign(new Error(`bad path ${rel}`), { code: 400 });
       const out = inside(join(site, 'public'), rel);
       if (!out) throw Object.assign(new Error('outside public'), { code: 400 });
       const data = await body(req);
