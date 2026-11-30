@@ -23,28 +23,11 @@ Add one to any page with a single HTML tag or a React component. Free and open s
 
 <br />
 
-<table>
-  <tr>
-    <td width="25%"><img src="website/public/styles/gradients-mesh-gradient.webp" alt="Mesh Gradient" /><br /><sub><b>Mesh</b> · <code>gradients/mesh-gradient</code></sub></td>
-    <td width="25%"><img src="website/public/styles/gradients-liquid-gradient.webp" alt="Liquid Gradient" /><br /><sub><b>Liquid</b> · <code>gradients/liquid-gradient</code></sub></td>
-    <td width="25%"><img src="website/public/styles/gradients-holographic-gradient.webp" alt="Holographic Gradient" /><br /><sub><b>Holographic</b> · <code>gradients/holographic-gradient</code></sub></td>
-    <td width="25%"><img src="website/public/styles/gradients-grainy-gradient.webp" alt="Grainy Gradient" /><br /><sub><b>Grainy</b> · <code>gradients/grainy-gradient</code></sub></td>
-  </tr>
-  <tr>
-    <td><img src="website/public/styles/light-aurora-lights.webp" alt="Aurora Lights" /><br /><sub><b>Aurora</b> · <code>light/aurora-lights</code></sub></td>
-    <td><img src="website/public/styles/liquid-lava-lamp.webp" alt="Lava Lamp" /><br /><sub><b>Lava lamp</b> · <code>liquid/lava-lamp</code></sub></td>
-    <td><img src="website/public/styles/retro-synthwave.webp" alt="Synthwave" /><br /><sub><b>Synthwave</b> · <code>retro/synthwave</code></sub></td>
-    <td><img src="website/public/styles/gradients-neon-gradient.webp" alt="Neon Gradient" /><br /><sub><b>Neon</b> · <code>gradients/neon-gradient</code></sub></td>
-  </tr>
-  <tr>
-    <td><img src="website/public/styles/futuristic-liquid-chrome.webp" alt="Liquid Chrome" /><br /><sub><b>Liquid chrome</b> · <code>futuristic/liquid-chrome</code></sub></td>
-    <td><img src="website/public/styles/futuristic-claymorphism.webp" alt="Claymorphism" /><br /><sub><b>Clay</b> · <code>futuristic/claymorphism</code></sub></td>
-    <td><img src="website/public/styles/futuristic-3d-metaballs.webp" alt="3D Metaballs" /><br /><sub><b>Metaballs</b> · <code>futuristic/3d-metaballs</code></sub></td>
-    <td><img src="website/public/styles/gradients-glass-gradient.webp" alt="Glass Gradient" /><br /><sub><b>Glass</b> · <code>gradients/glass-gradient</code></sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/assets/gallery.webp" alt="Twelve Granients styles: mesh, liquid, holographic, grainy, aurora, lava lamp, synthwave, neon, liquid chrome, clay, metaballs and glass" width="100%" />
+</p>
 
-<p align="center"><sub>Every image above is a single frame rendered by the package itself. On a page, they move.</sub></p>
+<p align="center"><sub>Mesh · Liquid · Holographic · Grainy · Aurora · Lava lamp · Synthwave · Neon · Liquid chrome · Clay · Metaballs · Glass<br />Each one is a single frame rendered by the package itself. On a page, they move.</sub></p>
 
 <br />
 
