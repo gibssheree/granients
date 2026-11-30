@@ -10,7 +10,7 @@ Granients (`granients` on npm) draws 352 live styles with WebGL2. Each style is 
 ## Workflow
 
 1. **Read the brief.** Note the mood, the brand colours, where it goes (hero, card, full page or section) and the framework (check `package.json`).
-2. **Pick a style.** Search [references/styles.md](references/styles.md) for mood words (grep it; don't read it all), or run `npx granients list <words>`. Offer one main pick and one or two alternatives, by id. "Picking well" below gives good starting points.
+2. **Pick a style.** Search [references/styles.md](references/styles.md) for mood words (grep it; don't read it all), or, where you have a terminal, run `npx granients@1.0.0 list <words>`. Offer one main pick and one or two alternatives, by id. "Picking well" below gives good starting points.
 3. **Choose the integration** (see the table), and pin the version for CDN use.
 4. **Recolour it** with the brand's colours: `colors` takes 2–6 hex values.
 5. **Put content on top** as children, and keep text readable (see "Readable text").
@@ -20,7 +20,7 @@ Granients (`granients` on npm) draws 352 live styles with WebGL2. Each style is 
 |---|---|
 | React, Next.js, Remix | `npm i granients` → `import { Gradient } from 'granients/react'` (already a client component) |
 | Vue, Svelte, Angular, Astro, Lit, plain HTML with a bundler | `npm i granients` → `import 'granients/element'` once → `<generative-gradient>` |
-| No build step, static HTML, claude.ai artifacts, CodePen | `<script type="module" src="https://cdn.jsdelivr.net/npm/granients@1.0.0/dist/element.js"></script>` → `<generative-gradient>` |
+| No build step, static HTML, Claude artifacts, CodePen | `<script type="module" src="https://cdn.jsdelivr.net/npm/granients@1.0.0/dist/element.js"></script>` → `<generative-gradient>` |
 | Full control (vanilla JS, canvas, games) | `import { createGradient } from 'granients'` |
 
 ## Code
@@ -65,7 +65,7 @@ const g = createGradient(document.querySelector('#hero'), { preset: 'liquid/lava
 // g.update({ colors: [...] }), g.pause(), g.play(), await g.snapshot({ width: 1920 }), g.destroy()
 ```
 
-Run `npx granients snippet <id> [--react|--npm] [--colors "#a,#b"]` to print these for any style.
+Where you have a terminal, run `npx granients@1.0.0 snippet <id> [--react|--npm] [--colors "#a,#b"]` to print these for any style.
 
 ## Options
 

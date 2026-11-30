@@ -105,14 +105,20 @@ Each live gradient uses one WebGL context, and browsers allow about 16, so keep 
 
 ## Claude skill
 
-The package includes a skill that teaches Claude to pick a style, match your brand colours and write the code for your stack.
+The package includes a skill that teaches Claude to pick a style, match your brand colours and write the code for your stack. In Claude Code, the simplest way to get it is the plugin:
+
+```
+/plugin install granients --marketplace gibssheree/granients
+```
+
+Or copy it into a project:
 
 ```bash
 npx granients skill            # this project (.claude/skills)
 npx granients skill --global   # every project (~/.claude/skills)
 ```
 
-For claude.ai, upload `granients-skill.zip` in Settings → Capabilities → Skills. That zip is attached to each release; you can also zip `skill/granients` yourself.
+For claude.ai, upload `granients-skill.zip` in Customize > Skills. That zip is attached to each release; you can also zip `skill/granients` yourself.
 
 ## License
 

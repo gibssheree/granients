@@ -1,0 +1,24 @@
+{
+  "name": "granients",
+  "displayName": "Granients",
+  "version": "1.0.0",
+  "description": "Animated gradient and generative backgrounds for websites and apps. Claude picks one of 352 styles to fit the mood, recolours it with your brand colours and writes the code for HTML, React, Next.js, Vue or Svelte.",
+  "icon": "./assets/icon.png",
+  "author": {
+    "name": "gilbertsambow",
+    "url": "https://gilbertsambow.com"
+  },
+  "homepage": "https://granients.art",
+  "repository": "https://github.com/gibssheree/granients",
+  "license": "MIT",
+  "keywords": [
+    "gradient",
+    "background",
+    "animation",
+    "webgl",
+    "web-design",
+    "generative-art",
+    "react",
+    "web-component"
+  ]
+}

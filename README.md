@@ -203,14 +203,22 @@ Each live gradient uses one WebGL context, and browsers allow about 16, so keep 
 
 ## Claude skill
 
-The package ships with a skill that teaches Claude to choose a style, match your brand colours and write the code for your stack.
+Granients is also a Claude plugin. It teaches Claude to choose a style, match your brand colours and write the code for your stack.
+
+In Claude Code, install the plugin:
+
+```
+/plugin install granients --marketplace gibssheree/granients
+```
+
+Or copy the skill into a project without the plugin:
 
 ```bash
 npx granients skill            # this project (.claude/skills)
 npx granients skill --global   # every project (~/.claude/skills)
 ```
 
-On claude.ai, upload `granients-skill.zip` in **Settings → Capabilities → Skills**.
+On claude.ai, upload `granients-skill.zip` in **Customize > Skills**.
 
 <br />
 
@@ -231,9 +239,10 @@ flowchart LR
   studio["🎨 Generative Studio<br/><code>src/</code>"] -- "pnpm build:lib" --> pkg["📦 granients<br/><code>packages/granients</code>"]
   pkg -- "imported as a user would" --> site["🌐 Website<br/><code>website/</code>"]
   pkg -- "npm publish" --> npm[("npm")]
+  pkg -- "pnpm build:lib" --> plugin["🧩 Claude plugin<br/><code>plugins/granients</code>"]
 ```
 
-The studio holds the engine and the 377 styles. `pnpm build:lib` turns its 352 web-ready styles into the package, writes the style catalogue and packs the Claude skill. The website imports the built package exactly the way your project would, and every gradient image on it was rendered by the package's own `snapshot()`.
+The studio holds the engine and the 377 styles. `pnpm build:lib` turns its 352 web-ready styles into the package, writes the style catalogue, packs the Claude skill and copies it into the Claude plugin. Edit the skill in `packages/granients/skill`; the copy in `plugins/granients` is overwritten on every build. The website imports the built package exactly the way your project would, and every gradient image on it was rendered by the package's own `snapshot()`.
 
 <br />
 

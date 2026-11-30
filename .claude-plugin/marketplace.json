@@ -1,0 +1,15 @@
+{
+  "name": "granients",
+  "description": "Granients for Claude: animated gradient and generative backgrounds for websites and apps.",
+  "owner": {
+    "name": "gilbertsambow",
+    "url": "https://gilbertsambow.com"
+  },
+  "plugins": [
+    {
+      "name": "granients",
+      "source": "./plugins/granients",
+      "description": "Animated gradient and generative backgrounds for websites and apps. Claude picks one of 352 styles to fit the mood, recolours it with your brand colours and writes the code."
+    }
+  ]
+}

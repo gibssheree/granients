@@ -50,6 +50,11 @@ jobs:
       - name: Build the package
         run: pnpm build:lib
 
+      - name: Check the Claude plugin matches the package
+        run: |
+          node packages/granients/scripts/plugin.mjs --check
+          git diff --exit-code -- plugins .claude-plugin
+
       - name: Type-check the website
         run: pnpm exec tsc -p website --noEmit
 
