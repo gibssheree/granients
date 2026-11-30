@@ -7,6 +7,9 @@ export const CDN = `https://cdn.jsdelivr.net/npm/granients@${VERSION}/dist/eleme
 export const INSTALL = 'npm i granients';
 export const NPM_URL = 'https://www.npmjs.com/package/granients';
 export const REPO_URL = 'https://github.com/gibssheree/granients';
+
+/** Who made it, credited in the footer. */
+export const CREATOR = { name: 'gilbertsambow', url: 'https://gilbertsambow.com' };
 export const SKILL_ZIP = '/granients-skill.zip';
 
 export const STYLE_COUNT: number = __STYLE_COUNT__;

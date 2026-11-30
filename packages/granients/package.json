@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "description": "352 animated gradient and generative styles for the web: mesh, aurora, liquid, grain, glass, particles and more. A web component and a React component, drawn with WebGL2. Includes a Claude skill.",
   "license": "MIT",
+  "author": {
+    "name": "gilbertsambow",
+    "url": "https://gilbertsambow.com"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/gibssheree/granients.git",

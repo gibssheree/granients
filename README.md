@@ -275,5 +275,5 @@ Bug reports, new styles and fixes are all welcome. Read [CONTRIBUTING.md](CONTRI
 <br />
 
 <div align="center">
-<sub>Made with WebGL2, a lot of shaders, and respect for your battery.</sub>
+<sub>Made by <a href="https://gilbertsambow.com">gilbertsambow</a>, with WebGL2, a lot of shaders, and respect for your battery.</sub>
 </div>

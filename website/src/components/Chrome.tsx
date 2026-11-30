@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react';
 import { Link, useRouter } from '../lib/router';
-import { NPM_URL, REPO_URL, STYLE_COUNT, VERSION, CDN } from '../lib/site';
+import { CREATOR, NPM_URL, REPO_URL, STYLE_COUNT, VERSION, CDN } from '../lib/site';
 import { useReveal } from '../lib/hooks';
 import { OWNER } from '../lib/owner';
 import { gsap, MOTION, useGsap } from '../lib/motion';
@@ -146,6 +146,10 @@ export function Footer() {
           <span>
             © {new Date().getFullYear()} {OWNER.name.trim() || 'The Granients authors'}
           </span>
+          <a href={CREATOR.url} className="group inline-flex items-center gap-1 transition-colors hover:text-ink">
+            Made by <span className="font-medium text-ink">{CREATOR.name}</span>
+            <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </a>
         </div>
       </div>
     </footer>
