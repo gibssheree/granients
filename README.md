@@ -12,6 +12,7 @@ Add one to any page with a single HTML tag or a React component. Free and open s
 
 <br />
 
+[![npm](https://img.shields.io/npm/v/granients?style=flat-square&color=0e0e10&label=npm)](https://www.npmjs.com/package/granients)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0e0e10?style=flat-square)](LICENSE)
 [![352 styles](https://img.shields.io/badge/styles-352-0e0e10?style=flat-square)](#the-catalogue)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-0e0e10?style=flat-square)](packages/granients/package.json)
@@ -48,9 +49,6 @@ This repository holds three things that work together:
 <br />
 
 ## Quick start
-
-> [!NOTE]
-> Version 0.1.0 is not on npm yet. Until it is, build the package from this repository: see [Run it locally](#run-it-locally). The code below is exactly what you will write once it is published.
 
 **1. Install**
 
@@ -260,7 +258,7 @@ pnpm --dir website install
 | `pnpm test` | Unit tests |
 | `pnpm qa` | Renders and checks every style in headless Chrome |
 
-To try the package in another project before it is on npm, run `pnpm build:lib`, then `npm pack` inside `packages/granients`, and install the `.tgz` file it creates.
+To try your local changes in another project, run `pnpm build:lib`, then `npm pack` inside `packages/granients`, and install the `.tgz` file it creates.
 
 <br />
 

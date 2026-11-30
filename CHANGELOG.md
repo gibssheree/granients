@@ -4,7 +4,7 @@ All notable changes to the `granients` package are listed here. The format follo
 
 ## [Unreleased]
 
-## [0.1.0] - not yet published
+## [1.0.0] - 2026-11-30
 
 The first release.
 
@@ -25,5 +25,5 @@ The first release.
 - Three.js is bundled for the 3D styles, so it isn't shared with a site's own copy.
 - The studio's 25 motion behaviours (spin, follow the pointer and so on) are not part of the package.
 
-[Unreleased]: https://github.com/gibssheree/granients/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/gibssheree/granients/releases/tag/v0.1.0
+[Unreleased]: https://github.com/gibssheree/granients/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/gibssheree/granients/releases/tag/v1.0.0
