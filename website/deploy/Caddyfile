@@ -1,0 +1,53 @@
+# Caddy config for granients.art. Caddy gets and renews the HTTPS certificates itself.
+# Installed on the server as /etc/caddy/Caddyfile by deploy.sh.
+
+(site) {
+	root * /var/www/granients
+	encode zstd gzip
+
+	# Clean URLs: /docs serves docs.html, /styles/mesh serves styles/mesh.html.
+	try_files {path} {path}.html {path}/index.html
+	file_server
+
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Vite puts a content hash in every file name under /assets, so these never change.
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	@static {
+		path /fonts/* *.webp *.jpg *.png *.svg *.ico *.zip *.webmanifest
+		not path /assets/*
+	}
+	header @static Cache-Control "public, max-age=86400"
+
+	# Pages are checked on every visit so a deploy shows up at once.
+	@pages not path /assets/* /fonts/* *.webp *.jpg *.png *.svg *.ico *.zip *.webmanifest
+	header @pages Cache-Control "no-cache"
+}
+
+granients.art {
+	import site
+}
+
+www.granients.art {
+	redir https://granients.art{uri} permanent
+}
+
+# The server's own address. Serves the site over plain HTTP until granients.art points here,
+# then sends visitors on to the domain.
+http://54.254.124.121 {
+	import site
+}
