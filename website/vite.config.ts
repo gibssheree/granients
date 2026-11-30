@@ -24,6 +24,7 @@ interface CatalogueStyle {
   categoryTitle: string;
 }
 const catalogue: { styles: CatalogueStyle[]; categories: unknown[] } = JSON.parse(readFileSync(resolve(pkg, 'dist/styles.json'), 'utf8'));
+const { version: VERSION } = JSON.parse(readFileSync(resolve(pkg, 'package.json'), 'utf8')) as { version: string };
 
 /** Where the site will live, for canonical links, absolute share images and the sitemap. Optional. */
 const SITE_URL = (process.env.SITE_URL ?? '').replace(/\/+$/, '');
@@ -106,7 +107,7 @@ function staticPages(): Plugin {
         programmingLanguage: ['JavaScript', 'TypeScript'],
         runtimePlatform: 'Web browser (WebGL2)',
         license: 'https://opensource.org/licenses/MIT',
-        version: '0.1.0',
+        version: VERSION,
         ...(SITE_URL ? { url: SITE_URL } : {}),
       });
       const routes: [string, PageMeta][] = [
@@ -147,6 +148,7 @@ export default defineConfig({
   define: {
     __STYLE_COUNT__: JSON.stringify(catalogue.styles.length),
     __CATEGORY_COUNT__: JSON.stringify(catalogue.categories.length),
+    __VERSION__: JSON.stringify(VERSION),
   },
   resolve: {
     alias: [

@@ -64,7 +64,7 @@ npm install granients
 <summary><b>HTML</b>: works with any framework, or none</summary>
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/granients@0.1.0/dist/element.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/granients@1.0.0/dist/element.js"></script>
 
 <generative-gradient preset="gradients/aurora-gradient" colors="#0b1026,#2b59ff,#19f5a0" style="height: 70vh">
   <h1>Your headline</h1>

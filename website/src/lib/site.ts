@@ -1,7 +1,8 @@
 // Small constants for the page shell. Kept apart from the catalogue so the first load stays light;
 // the counts are read from the package's styles.json at build time (see vite.config.ts).
 
-export const VERSION = '0.1.0';
+/** The package version, read from its package.json at build time. */
+export const VERSION: string = __VERSION__;
 export const CDN = `https://cdn.jsdelivr.net/npm/granients@${VERSION}/dist/element.js`;
 export const INSTALL = 'npm i granients';
 export const NPM_URL = 'https://www.npmjs.com/package/granients';

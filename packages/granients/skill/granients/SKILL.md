@@ -20,7 +20,7 @@ Granients (`granients` on npm) draws 352 live styles with WebGL2. Each style is 
 |---|---|
 | React, Next.js, Remix | `npm i granients` → `import { Gradient } from 'granients/react'` (already a client component) |
 | Vue, Svelte, Angular, Astro, Lit, plain HTML with a bundler | `npm i granients` → `import 'granients/element'` once → `<generative-gradient>` |
-| No build step, static HTML, claude.ai artifacts, CodePen | `<script type="module" src="https://cdn.jsdelivr.net/npm/granients@0.1.0/dist/element.js"></script>` → `<generative-gradient>` |
+| No build step, static HTML, claude.ai artifacts, CodePen | `<script type="module" src="https://cdn.jsdelivr.net/npm/granients@1.0.0/dist/element.js"></script>` → `<generative-gradient>` |
 | Full control (vanilla JS, canvas, games) | `import { createGradient } from 'granients'` |
 
 ## Code
@@ -28,7 +28,7 @@ Granients (`granients` on npm) draws 352 live styles with WebGL2. Each style is 
 **HTML (CDN, no build):**
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/granients@0.1.0/dist/element.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/granients@1.0.0/dist/element.js"></script>
 
 <generative-gradient preset="gradients/aurora-gradient" colors="#0b1026,#2b59ff,#19f5a0" style="height: 70vh">
   <h1>Ship faster</h1>
