@@ -4,13 +4,13 @@
  */
 export const OWNER = {
   /** The person or company responsible for the site, as it should appear in the legal pages. */
-  name: '',
+  name: 'Gilbert Sambow',
   /** An address for privacy and legal questions. */
-  email: '',
+  email: 'gilbertorlands28@gmail.com',
   /** Whose law governs the terms, e.g. 'England and Wales' or 'the Netherlands'. Optional: the terms leave the clause out when empty. */
   law: '',
   /** The company that hosts the site, e.g. 'Vercel Inc.' or 'Cloudflare, Inc.'. Optional. */
-  host: '',
+  host: 'Amazon Web Services, Inc.',
 };
 
 /** The date the legal pages last changed. Update it whenever their wording does. */
