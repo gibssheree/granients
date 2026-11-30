@@ -149,18 +149,21 @@ function SkillChat() {
       </div>
       <div className="min-h-[470px] space-y-4 p-5 md:p-6">
         <p className={`chat-in ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-[#f1f1ef] px-4 py-3 text-[15px] leading-snug text-ink ${done >= 1 ? 'is-in' : ''}`}>{SKILL_PROMPT}</p>
-        {done === 2 && (
-          <p className="typing" aria-label="Claude is writing">
-            <span />
-            <span />
-            <span />
-          </p>
-        )}
-        <div className={`chat-in space-y-4 ${done >= 3 ? 'is-in' : ''}`}>
-          <p className="max-w-[90%] text-[15px] leading-snug">
-            A calm pick: <code className="font-mono text-[13px]">gradients/mesh-gradient</code> in your blue, slowed down, with the heading on top.
-          </p>
-          <CodeBlock code={SKILL_REPLY} shown={shown} lang="tsx" title="Pricing.tsx" />
+        {/* The reply keeps its place while hidden; the typing dots sit over it, so nothing below moves. */}
+        <div className="relative">
+          {done === 2 && (
+            <p className="typing absolute top-0 left-0" aria-label="Claude is writing">
+              <span />
+              <span />
+              <span />
+            </p>
+          )}
+          <div className={`chat-in space-y-4 ${done >= 3 ? 'is-in' : ''}`}>
+            <p className="max-w-[90%] text-[15px] leading-snug">
+              A calm pick: <code className="font-mono text-[13px]">gradients/mesh-gradient</code> in your blue, slowed down, with the heading on top.
+            </p>
+            <CodeBlock code={SKILL_REPLY} shown={shown} lang="tsx" title="Pricing.tsx" />
+          </div>
         </div>
       </div>
     </div>

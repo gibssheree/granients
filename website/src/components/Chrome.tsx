@@ -113,7 +113,10 @@ export function Footer() {
   const root = useRef<HTMLElement>(null);
   useGsap(root, (mm) => {
     mm.add(MOTION, () => {
-      gsap.from('.wordmark-box', { yPercent: 40, opacity: 0, duration: 1.4, ease: 'power4.out', scrollTrigger: { trigger: '.wordmark-box', start: 'top 98%' } });
+      // The wordmark rises with the scroll itself, never on a timer: it is fully in place by the time
+      // the page reaches its end (the credit row sits below it), so the bottom is never left blank
+      // while an animation catches up.
+      gsap.fromTo('.wordmark-box', { yPercent: 24 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.wordmark-box', start: 'top bottom', end: 'bottom bottom', scrub: true } });
     });
     // The wordmark lights up in the brand gradient around the pointer.
     const box = root.current!.querySelector<HTMLElement>('.wordmark-box')!;

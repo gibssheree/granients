@@ -16,6 +16,13 @@ export function CodeBlock({ code, lang, title, className = '', shown }: { code: 
         <code>
           {highlight(visible, lang)}
           {typing && <span className="caret" aria-hidden="true" />}
+          {/* The rest of the code, invisible, so the block is its full height from the start and
+              the page never moves while it types. */}
+          {typing && (
+            <span aria-hidden="true" className="invisible">
+              {code.slice(shown)}
+            </span>
+          )}
         </code>
       </pre>
     </div>

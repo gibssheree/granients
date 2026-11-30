@@ -85,11 +85,12 @@ export function Styles() {
   );
   const more = useRef<HTMLDivElement>(null);
 
-  // Render more cards as the end of the grid comes near.
+  // Render more cards well before the end of the grid comes into view (about two screens ahead), so
+  // a quick scroll does not reach the footer first and then watch it jump away.
   useEffect(() => {
     const el = more.current;
     if (!el) return;
-    const io = new IntersectionObserver((r) => r[0].isIntersecting && setLimit((n) => n + PAGE), { rootMargin: '800px' });
+    const io = new IntersectionObserver((r) => r[0].isIntersecting && setLimit((n) => n + PAGE), { rootMargin: '2400px 0px' });
     io.observe(el);
     return () => io.disconnect();
   }, [list.length, limit]);
