@@ -213,6 +213,12 @@
   }
 }
 
+/* While the page's code loads over its built HTML, the elements that animate in on load wait
+   hidden, so they do not show and then jump back to their starting point (see App and index.html). */
+.booting :is(.intro-title, .intro-fade, .styles-title, .pg-title, .pg-lede) {
+  visibility: hidden;
+}
+
 @layer components {
   /* ---------- Layout ---------- */
 
@@ -571,7 +577,8 @@
     border-color: var(--line-strong);
   }
 
-  .chip[aria-pressed='true'] {
+  .chip[aria-pressed='true'],
+  .chip[aria-current='page'] {
     background: var(--color-ink);
     border-color: var(--color-ink);
     color: var(--color-paper);

@@ -68,6 +68,9 @@ export const LiveGradient = forwardRef<GradientHandle | null, Props>(function Li
     </div>
   );
 
+  // Rendered to HTML at build time: the poster and the children; the live canvas comes in the browser.
+  if (typeof window === 'undefined') return fallback;
+
   return (
     <Suspense fallback={fallback}>
       <Gradient

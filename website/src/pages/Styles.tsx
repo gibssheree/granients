@@ -4,35 +4,60 @@ import { SplitChars } from '../components/Split';
 import { Search, Close } from '../components/icons';
 import { categories, findStyles, KIND_LABEL, SHORT_TITLES, styles, type StyleInfo } from '../lib/catalogue';
 import { CATEGORY_COUNT, STYLE_COUNT } from '../lib/site';
-import { useRouter } from '../lib/router';
+import { Link, useRouter } from '../lib/router';
 import { usePageMeta } from '../lib/hooks';
 import { gsap, MOTION, ScrollTrigger, useGsap } from '../lib/motion';
-import { pageMeta } from '../lib/meta';
+import { CATEGORY_SEO, categoryMeta, pageMeta } from '../lib/meta';
+import { NotFound } from './NotFound';
 
 type Kind = 'all' | StyleInfo['kind'];
 const KINDS: Kind[] = ['all', 'picture', 'scene', 'effect'];
 const PAGE = 48;
 
-export function Styles() {
-  usePageMeta(pageMeta(STYLE_COUNT, CATEGORY_COUNT).styles);
+/** The catalogue at /styles, or one category of it at /styles/<category> (its own page for search engines). */
+export function Styles({ category = 'all' }: { category?: string }) {
+  if (category !== 'all' && !categories.some((c) => c.key === category)) return <NotFound />;
+  return <Catalogue category={category} />;
+}
+
+function Catalogue({ category }: { category: string }) {
+  const known = categories.find((c) => c.key === category);
+  usePageMeta(known ? categoryMeta(known.key, styles.filter((s) => s.category === known.key).length) : pageMeta(STYLE_COUNT, CATEGORY_COUNT).styles);
   const { search, navigate } = useRouter();
   const params = useMemo(() => new URLSearchParams(search), [search]);
-  const category = params.get('category') ?? 'all';
   const kind = (params.get('kind') as Kind) ?? 'all';
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [limit, setLimit] = useState(PAGE);
   const input = useRef<HTMLInputElement>(null);
   const page = useRef<HTMLDivElement>(null);
 
-  // Filters live in the URL, so a filtered view can be shared and survives back and forward.
+  // Filters live in the URL, so a filtered view can be shared and survives back and forward. The
+  // category is part of the path (/styles/liquid); search and kind are query parameters.
+  const base = category === 'all' ? '/styles' : `/styles/${category}`;
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(search);
     if (value && value !== 'all') next.set(key, value);
     else next.delete(key);
     const qs = next.toString();
-    navigate(`/styles${qs ? `?${qs}` : ''}`, { replace: true, scroll: false });
+    navigate(`${base}${qs ? `?${qs}` : ''}`, { replace: true, scroll: false });
     setLimit(PAGE);
   };
+  const categoryHref = (key: string) => {
+    const qs = new URLSearchParams(search);
+    qs.delete('category');
+    const rest = qs.toString();
+    return `${key === 'all' ? '/styles' : `/styles/${key}`}${rest ? `?${rest}` : ''}`;
+  };
+
+  // Old links used ?category=liquid; send them to the category's own page.
+  useEffect(() => {
+    const old = params.get('category');
+    if (old) navigate(categoryHref(old), { replace: true, scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
+
+  // A new category starts again from the first cards.
+  useEffect(() => setLimit(PAGE), [category]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -95,17 +120,18 @@ export function Styles() {
     return () => io.disconnect();
   }, [list.length, limit]);
 
-  const title = category === 'all' ? 'All styles' : categories.find((c) => c.key === category)?.title;
+  const title = known ? known.title : 'All styles';
+  const seo = known ? CATEGORY_SEO[known.key] : undefined;
 
   return (
     <div ref={page} className="wrap pt-[calc(var(--header)+clamp(48px,8vw,112px))] pb-32">
       <header className="grid-12 gap-y-6">
         <div className="col-span-12 md:col-span-8">
-          <p className="label mb-5">Catalogue</p>
-          <SplitChars as="h1" text={`${STYLE_COUNT} styles.`} className="styles-title display !text-[clamp(3rem,7vw,6.5rem)]" />
+          <p className="label mb-5">{known ? `Catalogue · ${known.title}` : 'Catalogue'}</p>
+          <SplitChars key={category} as="h1" text={seo?.heading ?? `${STYLE_COUNT} animated backgrounds.`} className="styles-title display !text-[clamp(3rem,7vw,6.5rem)]" />
         </div>
         <p className="lede muted col-span-12 self-end md:col-span-4">
-          {CATEGORY_COUNT} categories. Hover to play, click for the code.
+          {seo ? seo.intro : `Free gradient, liquid, grain, glass, particle and 3D backgrounds for websites, in ${CATEGORY_COUNT} categories. Hover to play, click for the code.`}
         </p>
       </header>
 
@@ -150,9 +176,9 @@ export function Styles() {
         {/* Categories */}
         <nav aria-label="Categories" className="col-span-12 lg:col-span-3">
           <ul className="no-scrollbar -mx-[var(--gutter)] flex gap-1.5 overflow-x-auto px-[var(--gutter)] lg:sticky lg:top-[calc(var(--header)+92px)] lg:mx-0 lg:block lg:px-0">
-            <CategoryItem active={category === 'all'} label="All" count={inKind.length} onClick={() => setParam('category', null)} />
+            <CategoryItem active={category === 'all'} label="All" count={inKind.length} href={categoryHref('all')} />
             {categories.map((c) => (
-              <CategoryItem key={c.key} active={category === c.key} label={SHORT_TITLES[c.key] ?? c.title} count={counts.get(c.key) ?? 0} onClick={() => setParam('category', c.key)} />
+              <CategoryItem key={c.key} active={category === c.key} label={SHORT_TITLES[c.key] ?? c.title} count={counts.get(c.key) ?? 0} href={categoryHref(c.key)} />
             ))}
           </ul>
         </nav>
@@ -189,15 +215,19 @@ export function Styles() {
   );
 }
 
-function CategoryItem({ active, label, count, onClick }: { active: boolean; label: string; count: number; onClick: () => void }) {
+/** A real link to the category's page, so search engines can follow it too. */
+function CategoryItem({ active, label, count, href }: { active: boolean; label: string; count: number; href: string }) {
+  const empty = count === 0 && !active;
   return (
     <li className="shrink-0">
-      <button
-        type="button"
-        onClick={onClick}
-        aria-pressed={active}
-        disabled={count === 0 && !active}
-        className={`chip lg:flex lg:h-auto lg:w-full lg:justify-between lg:rounded-none lg:border-0 lg:border-b lg:border-[var(--line)] lg:px-0 lg:py-2.5 lg:text-[15px] lg:aria-pressed:bg-transparent lg:aria-pressed:text-ink disabled:opacity-35 ${
+      <Link
+        href={href}
+        replace
+        scroll={false}
+        aria-current={active ? 'page' : undefined}
+        aria-disabled={empty || undefined}
+        tabIndex={empty ? -1 : undefined}
+        className={`chip lg:flex lg:h-auto lg:w-full lg:justify-between lg:rounded-none lg:border-0 lg:border-b lg:border-[var(--line)] lg:px-0 lg:py-2.5 lg:text-[15px] lg:aria-[current=page]:bg-transparent lg:aria-[current=page]:text-ink ${empty ? 'pointer-events-none opacity-35' : ''} ${
           active ? 'lg:font-medium' : 'lg:text-ink-2 lg:hover:text-ink'
         }`}
       >
@@ -206,7 +236,7 @@ function CategoryItem({ active, label, count, onClick }: { active: boolean; labe
           {label}
         </span>
         <span className="label tnum !text-current opacity-60">{count}</span>
-      </button>
+      </Link>
     </li>
   );
 }

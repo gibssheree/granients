@@ -11,7 +11,8 @@ interface Router extends Location {
   navigate(to: string, options?: { replace?: boolean; scroll?: boolean }): void;
 }
 
-const read = (): Location => ({ path: location.pathname.replace(/\/+$/, '') || '/', search: location.search, hash: location.hash });
+const parse = (url: { pathname: string; search: string; hash: string }): Location => ({ path: url.pathname.replace(/\/+$/, '') || '/', search: url.search, hash: url.hash });
+const read = (): Location => parse(location);
 
 const RouterContext = createContext<Router | null>(null);
 
@@ -29,8 +30,9 @@ function scrollToHash(hash: string, immediate = false) {
 }
 
 /** A small history router: enough for three pages and no dependency. */
-export function RouterProvider({ children }: { children: React.ReactNode }) {
-  const [loc, setLoc] = useState(read);
+export function RouterProvider({ children, initial }: { children: React.ReactNode; initial?: string }) {
+  // `initial` is the page being rendered at build time, where there is no address bar.
+  const [loc, setLoc] = useState(() => (initial ? parse(new URL(initial, 'https://granients.art')) : read()));
 
   useEffect(() => {
     const onPop = () => setLoc(read());

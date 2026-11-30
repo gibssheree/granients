@@ -52,6 +52,18 @@
         "website/dist"
       ],
       "port": 5193
+    },
+    {
+      "name": "website-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "vite",
+        "preview",
+        "--config",
+        "website/vite.config.ts"
+      ],
+      "port": 5191
     }
   ]
 }

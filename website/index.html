@@ -20,6 +20,10 @@
     <link rel="preload" href="/fonts/instrument-sans-normal-400-700-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/alice-normal-400-latin.woff2" as="font" type="font/woff2" crossorigin />
     <script>
+      // The page arrives as finished HTML. Elements that animate in on load stay hidden until the
+      // code has taken over and set their starting state (App removes this), at most 4 seconds.
+      document.documentElement.classList.add('booting');
+      setTimeout(() => document.documentElement.classList.remove('booting'), 4000);
       // Only the home page shows the hero still, so only it asks for the image early.
       if (location.pathname === '/') {
         const link = document.createElement('link');

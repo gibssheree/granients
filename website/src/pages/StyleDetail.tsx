@@ -62,7 +62,7 @@ function Detail({ style }: { style: StyleInfo }) {
           Styles
         </Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/styles?category=${style.category}`} className="hover:text-ink">
+        <Link href={`/styles/${style.category}`} className="hover:text-ink">
           {style.categoryTitle}
         </Link>
       </nav>

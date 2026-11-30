@@ -3,8 +3,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig, type Plugin } from 'vite';
-import { pageMeta, styleMeta, type PageMeta } from './src/lib/meta.ts';
+import { createServer, defineConfig, type Plugin } from 'vite';
+import { categoryMeta, pageMeta, styleMeta, type PageMeta } from './src/lib/meta.ts';
 import { missingOwnerFields } from './src/lib/owner.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -21,9 +21,11 @@ interface CatalogueStyle {
   id: string;
   name: string;
   description: string;
+  category: string;
   categoryTitle: string;
+  kind: string;
 }
-const catalogue: { styles: CatalogueStyle[]; categories: unknown[] } = JSON.parse(readFileSync(resolve(pkg, 'dist/styles.json'), 'utf8'));
+const catalogue: { styles: CatalogueStyle[]; categories: { key: string; title: string; count: number }[] } = JSON.parse(readFileSync(resolve(pkg, 'dist/styles.json'), 'utf8'));
 const { version: VERSION } = JSON.parse(readFileSync(resolve(pkg, 'package.json'), 'utf8')) as { version: string };
 
 /** Where the site lives, for canonical links, absolute share images and the sitemap. Override with SITE_URL. */
@@ -62,7 +64,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').repl
  */
 function staticPages(): Plugin {
   const absolute = (path: string) => (SITE_URL ? `${SITE_URL}${path}` : path);
-  const render = (template: string, route: string, meta: PageMeta, extraHead = '') => {
+  const render = (template: string, route: string, meta: PageMeta, extraHead = '', body = '') => {
     const image = meta.image ?? '/og.jpg';
     const [w, h] = meta.image ? [640, 400] : [1200, 630];
     const head = [
@@ -80,16 +82,27 @@ function staticPages(): Plugin {
       .replace(/(<meta property="og:image" content=")[^"]*/, `$1${absolute(image)}`)
       .replace(/(<meta property="og:image:width" content=")[^"]*/, `$1${w}`)
       .replace(/(<meta property="og:image:height" content=")[^"]*/, `$1${h}`)
-      .replace(/<noscript>[\s\S]*?<\/noscript>/, `<noscript><h1>${esc(meta.title)}</h1><p>${esc(meta.description)}</p><p><a href="/styles">Styles</a> · <a href="/docs">Docs</a></p></noscript>`)
-      .replace('</head>', head ? `    ${head}\n  </head>` : '</head>');
+      // The page's own content is in the HTML now, so the no-JavaScript note is not needed.
+      .replace(/\s*<noscript>[\s\S]*?<\/noscript>/, '')
+      .replace('</head>', head ? `    ${head}\n  </head>` : '</head>')
+      .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
   };
 
   return {
     name: 'static-pages',
     apply: 'build',
-    closeBundle() {
+    async closeBundle() {
       const out = resolve(here, 'dist');
       const template = readFileSync(resolve(out, 'index.html'), 'utf8');
+      // Each page's real content goes into its HTML, rendered by the site's own React code
+      // (src/entry-server.tsx), so search engines see the text and links without running JavaScript.
+      const ssr = await createServer({
+        configFile: resolve(here, 'vite.config.ts'),
+        server: { middlewareMode: true, hmr: false, ws: false },
+        appType: 'custom',
+        logLevel: 'error',
+      });
+      const { render: renderApp } = (await ssr.ssrLoadModule('/src/entry-server.tsx')) as { render(url: string): Promise<string> };
       const pages = pageMeta(catalogue.styles.length, catalogue.categories.length);
       const write = (route: string, html: string) => {
         // `/styles/liquid/lava-lamp` → `styles/liquid/lava-lamp.html`, which static hosts and vite preview serve for the clean URL.
@@ -98,36 +111,81 @@ function staticPages(): Plugin {
         writeFileSync(file, html);
       };
 
-      const structured = JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'SoftwareSourceCode',
-        name: 'Granients',
-        alternateName: 'granients',
-        description: pages.home.description,
-        programmingLanguage: ['JavaScript', 'TypeScript'],
-        runtimePlatform: 'Web browser (WebGL2)',
-        license: 'https://opensource.org/licenses/MIT',
-        version: VERSION,
-        ...(SITE_URL ? { url: SITE_URL } : {}),
+      // Structured data (schema.org), so search engines know what each page is: the site and the
+      // package on the home page, the studio as an app, and a breadcrumb trail on catalogue pages.
+      const ld = (...items: object[]) => items.map((o) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>`).join('\n    ');
+      const crumbs = (trail: [string, string][]) => ({
+        '@type': 'BreadcrumbList',
+        itemListElement: trail.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: absolute(path) })),
       });
-      const routes: [string, PageMeta][] = [
-        ['/styles', pages.styles],
+      const homeLd = ld(
+        { '@type': 'WebSite', name: 'Granients', alternateName: 'granients', url: absolute('/') },
+        {
+          '@type': 'SoftwareSourceCode',
+          name: 'Granients',
+          alternateName: 'granients',
+          description: pages.home.description,
+          programmingLanguage: ['JavaScript', 'TypeScript'],
+          runtimePlatform: 'Web browser (WebGL2)',
+          codeRepository: 'https://github.com/gibssheree/granients',
+          license: 'https://opensource.org/licenses/MIT',
+          version: VERSION,
+          url: absolute('/'),
+        },
+        {
+          '@type': 'WebApplication',
+          name: 'Granients Studio',
+          url: absolute('/studio/'),
+          applicationCategory: 'DesignApplication',
+          operatingSystem: 'Any (web browser with WebGL2)',
+          description: 'Design animated gradients and generative backgrounds in the browser, then export video, GIF, images or code.',
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        },
+      );
+      const categoryTitle = new Map(catalogue.categories.map((c) => [c.key, c.title]));
+      const routes: [string, PageMeta, string?][] = [
+        ['/styles', pages.styles, ld(crumbs([['Home', '/'], ['Styles', '/styles']]))],
         ['/playground', pages.playground],
         ['/docs', pages.docs],
         ['/privacy', pages.privacy],
         ['/terms', pages.terms],
         ['/license', pages.license],
-        ...catalogue.styles.map((s): [string, PageMeta] => [`/styles/${s.id}`, styleMeta(s)]),
+        ...catalogue.categories.map((c): [string, PageMeta, string] => [
+          `/styles/${c.key}`,
+          categoryMeta(c.key, c.count),
+          ld(crumbs([['Home', '/'], ['Styles', '/styles'], [c.title, `/styles/${c.key}`]])),
+        ]),
+        ...catalogue.styles.map((s): [string, PageMeta, string] => [
+          `/styles/${s.id}`,
+          styleMeta(s),
+          ld(crumbs([['Home', '/'], ['Styles', '/styles'], [categoryTitle.get(s.category) ?? s.categoryTitle, `/styles/${s.category}`], [s.name, `/styles/${s.id}`]])),
+        ]),
       ];
-      for (const [route, meta] of routes) write(route, render(template, route, meta));
-      write('/', render(template, '/', pages.home, `<script type="application/ld+json">${structured}</script>`));
-      writeFileSync(resolve(out, '404.html'), render(template, '/404', pages.notFound, '<meta name="robots" content="noindex" />'));
+      try {
+        for (const [route, meta, head] of routes) write(route, render(template, route, meta, head, await renderApp(route)));
+        write('/', render(template, '/', pages.home, homeLd, await renderApp('/')));
+        writeFileSync(resolve(out, '404.html'), render(template, '/404', pages.notFound, '<meta name="robots" content="noindex" />', await renderApp('/404')));
+      } finally {
+        await ssr.close();
+      }
 
       writeFileSync(resolve(out, 'robots.txt'), `User-agent: *\nAllow: /\n${SITE_URL ? `\nSitemap: ${SITE_URL}/sitemap.xml\n` : ''}`);
       if (SITE_URL) {
-        // The studio is built separately into dist/studio (see the root vite.config.ts) and served at /studio/.
-        const urls = ['/', ...routes.map(([r]) => r), '/studio/'].map((r) => `  <url><loc>${SITE_URL}${r}</loc></url>`).join('\n');
-        writeFileSync(resolve(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
+        // Every page, plus the studio (built separately into dist/studio, served at /studio/). Style
+        // pages list their preview image, so it can show up in image search.
+        const preview = new Map(catalogue.styles.map((s) => [`/styles/${s.id}`, { loc: absolute(styleMeta(s).image!), title: s.name }]));
+        const today = new Date().toISOString().slice(0, 10);
+        const urls = ['/', ...routes.map(([r]) => r), '/studio/']
+          .map((r) => {
+            const img = preview.get(r);
+            const image = img ? `\n    <image:image><image:loc>${esc(img.loc)}</image:loc></image:image>` : '';
+            return `  <url>\n    <loc>${esc(`${SITE_URL}${r}`)}</loc>\n    <lastmod>${today}</lastmod>${image}\n  </url>`;
+          })
+          .join('\n');
+        writeFileSync(
+          resolve(out, 'sitemap.xml'),
+          `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls}\n</urlset>\n`,
+        );
       } else {
         console.warn('[static-pages] SITE_URL is not set: no sitemap, canonical links or absolute share-image URLs. Build with SITE_URL=https://your.domain to add them.');
       }

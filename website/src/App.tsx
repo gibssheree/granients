@@ -1,19 +1,11 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { RouterProvider, useRouter } from './lib/router';
 import { Footer, Header } from './components/Chrome';
 import { HoverLiveProvider } from './components/HoverLive';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
+import { Docs, License, PlaygroundPage, Privacy, StyleDetail, Styles, Terms } from './pages/routes';
 import { gsap, prefersReducedMotion, refreshSoon, startSmoothScroll } from './lib/motion';
-
-// Each page beyond the home page loads when it is first visited.
-const Styles = lazy(() => import('./pages/Styles').then((m) => ({ default: m.Styles })));
-const StyleDetail = lazy(() => import('./pages/StyleDetail').then((m) => ({ default: m.StyleDetail })));
-const Docs = lazy(() => import('./pages/Docs').then((m) => ({ default: m.Docs })));
-const PlaygroundPage = lazy(() => import('./pages/PlaygroundPage').then((m) => ({ default: m.PlaygroundPage })));
-const Privacy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Privacy })));
-const Terms = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Terms })));
-const License = lazy(() => import('./pages/Legal').then((m) => ({ default: m.License })));
 
 function Routes() {
   const { path } = useRouter();
@@ -26,6 +18,9 @@ function Routes() {
   if (path === '/license') return <License />;
   const m = path.match(/^\/styles\/([a-z0-9-]+\/[a-z0-9-]+)$/);
   if (m) return <StyleDetail id={m[1]} key={m[1]} />;
+  // A category's own page; Styles shows "not found" for a name that is not a category.
+  const c = path.match(/^\/styles\/([a-z0-9-]+)$/);
+  if (c) return <Styles category={c[1]} />;
   return <NotFound />;
 }
 
@@ -69,10 +64,15 @@ function Main() {
   );
 }
 
-export function App() {
+/** `url` is given when the build renders a page to HTML; in the browser the router reads the address. */
+export function App({ url }: { url?: string }) {
   useEffect(() => startSmoothScroll(), []);
+  // The page's HTML was on screen before this code ran; elements that animate in on load were held
+  // back meanwhile (see `booting` in index.html). Layout effects run children first, so by now their
+  // animations have set their starting state, and they can be shown before the next paint.
+  useLayoutEffect(() => document.documentElement.classList.remove('booting'), []);
   return (
-    <RouterProvider>
+    <RouterProvider initial={url}>
       <HoverLiveProvider>
         <Header />
         <Main />

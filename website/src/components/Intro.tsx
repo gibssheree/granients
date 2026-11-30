@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GradientHandle } from 'granients/react';
 import { LiveGradient } from './LiveGradient';
 import { CopyCommand } from './Copy';
@@ -263,10 +263,14 @@ export function Intro() {
               <div className="intro-copy">
                 {/* Each line rises out of a mask; the gradient flows through the words, in the look's own colours. */}
                 <h1 className="intro-title display !text-[clamp(2.3rem,6.4vw,6.6rem)]" data-paused={paused} style={{ '--ink-a': look.ink[0], '--ink-b': look.ink[1], '--ink-c': look.ink[2] } as CSSProperties}>
-                  {['Add moving gradients', 'to anything you build.'].map((line) => (
-                    <span key={line} className="hero-ink-mask">
-                      <span className="hero-ink">{line}</span>
-                    </span>
+                  {['Add moving gradients', 'to anything you build.'].map((line, i) => (
+                    <Fragment key={line}>
+                      {/* A space between the lines, so the heading reads as one sentence to search engines and screen readers. */}
+                      {i > 0 && ' '}
+                      <span className="hero-ink-mask">
+                        <span className="hero-ink">{line}</span>
+                      </span>
+                    </Fragment>
                   ))}
                 </h1>
                 <p className={`intro-fade lede mt-8 max-w-[40ch] transition-colors duration-700 md:mt-10 ${light ? 'text-ink/80' : `text-snow ${halo}`}`}>{STYLE_COUNT} live WebGL gradients for any site. Paste one tag, or let your coding agent add it.</p>
