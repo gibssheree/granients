@@ -87,7 +87,7 @@ export function Header() {
         <nav aria-label="Main" className="flex items-center gap-0.5">
           {NAV.map((n) =>
             n.app ? (
-              <a key={n.href} href={n.href} className="nav-link max-[359px]:hidden">
+              <a key={n.href} href={n.href} className="nav-link max-[369px]:hidden">
                 {n.label}
               </a>
             ) : (
@@ -120,8 +120,10 @@ export function Footer() {
     });
     // The wordmark lights up in the brand gradient around the pointer.
     const box = root.current!.querySelector<HTMLElement>('.wordmark-box')!;
+    // The glow's mask is placed in the glow's own box, which reaches a little past the wordmark box.
+    const glow = box.querySelector<HTMLElement>('.wordmark-glow')!;
     const move = (e: PointerEvent) => {
-      const r = box.getBoundingClientRect();
+      const r = glow.getBoundingClientRect();
       box.style.setProperty('--mx', `${e.clientX - r.left}px`);
       box.style.setProperty('--my', `${e.clientY - r.top}px`);
     };
