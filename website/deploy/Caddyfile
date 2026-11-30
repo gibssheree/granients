@@ -46,8 +46,7 @@ www.granients.art {
 	redir https://granients.art{uri} permanent
 }
 
-# The server's own address. Serves the site over plain HTTP until granients.art points here,
-# then sends visitors on to the domain.
+# Anyone who opens the server's own address is sent on to the domain.
 http://54.254.124.121 {
-	import site
+	redir https://granients.art{uri} permanent
 }

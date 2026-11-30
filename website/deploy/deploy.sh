@@ -32,6 +32,6 @@ echo "Uploading the site to $HOST"
 echo "Applying the Caddy config"
 "${SSH[@]}" "$HOST" 'sudo /usr/local/sbin/granients-apply-caddy' < website/deploy/Caddyfile
 
-CHECK_URL="${CHECK_URL:-http://${HOST#*@}/}"
+CHECK_URL="${CHECK_URL:-https://granients.art/}"
 echo "Checking $CHECK_URL"
 curl -fsSL --retry 3 --retry-delay 2 -o /dev/null -w '%{http_code} from %{url_effective}\n' "$CHECK_URL"
