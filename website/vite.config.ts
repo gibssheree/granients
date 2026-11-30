@@ -125,7 +125,8 @@ function staticPages(): Plugin {
 
       writeFileSync(resolve(out, 'robots.txt'), `User-agent: *\nAllow: /\n${SITE_URL ? `\nSitemap: ${SITE_URL}/sitemap.xml\n` : ''}`);
       if (SITE_URL) {
-        const urls = ['/', ...routes.map(([r]) => r)].map((r) => `  <url><loc>${SITE_URL}${r}</loc></url>`).join('\n');
+        // The studio is built separately into dist/studio (see the root vite.config.ts) and served at /studio/.
+        const urls = ['/', ...routes.map(([r]) => r), '/studio/'].map((r) => `  <url><loc>${SITE_URL}${r}</loc></url>`).join('\n');
         writeFileSync(resolve(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
       } else {
         console.warn('[static-pages] SITE_URL is not set: no sitemap, canonical links or absolute share-image URLs. Build with SITE_URL=https://your.domain to add them.');
@@ -137,6 +138,19 @@ function staticPages(): Plugin {
   };
 }
 
+/**
+ * The studio is its own app (the root vite.config.ts). On granients.art it lives at /studio/; in dev,
+ * the site's Studio links go to the studio's own dev server (`pnpm dev`).
+ */
+function studioInDev(): Plugin {
+  return {
+    name: 'studio-in-dev',
+    configureServer(server) {
+      server.middlewares.use('/studio', (_req, res) => void res.writeHead(302, { location: 'http://127.0.0.1:5183/' }).end());
+    },
+  };
+}
+
 // The site imports the package exactly as a consumer would (`granients/react`, …),
 // pointed at the package's built files.
 export default defineConfig({
@@ -144,7 +158,7 @@ export default defineConfig({
   publicDir: resolve(here, 'public'),
   // One fixed dependency cache, so a restart never mixes two copies of React.
   cacheDir: resolve(here, 'node_modules/.vite'),
-  plugins: [react(), tailwindcss(), skillZip(), staticPages()],
+  plugins: [react(), tailwindcss(), skillZip(), staticPages(), studioInDev()],
   define: {
     __STYLE_COUNT__: JSON.stringify(catalogue.styles.length),
     __CATEGORY_COUNT__: JSON.stringify(catalogue.categories.length),

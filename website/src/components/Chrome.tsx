@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react';
 import { Link, useRouter } from '../lib/router';
-import { CREATOR, NPM_URL, REPO_URL, STYLE_COUNT, VERSION, CDN } from '../lib/site';
+import { CREATOR, NPM_URL, REPO_URL, STYLE_COUNT, STUDIO_HREF, VERSION, CDN } from '../lib/site';
 import { useReveal } from '../lib/hooks';
 import { OWNER } from '../lib/owner';
 import { gsap, MOTION, useGsap } from '../lib/motion';
@@ -18,6 +18,7 @@ export function Wordmark({ className = '' }: { className?: string }) {
 const NAV = [
   { href: '/styles', label: 'Styles' },
   { href: '/playground', label: 'Playground', hideSm: true },
+  { href: STUDIO_HREF, label: 'Studio', app: true },
   { href: '/docs', label: 'Docs' },
 ];
 
@@ -84,11 +85,17 @@ export function Header() {
           <Wordmark />
         </Link>
         <nav aria-label="Main" className="flex items-center gap-0.5">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} className={`nav-link ${n.hideSm ? 'hidden sm:inline-flex' : ''}`}>
-              {n.label}
-            </Link>
-          ))}
+          {NAV.map((n) =>
+            n.app ? (
+              <a key={n.href} href={n.href} className="nav-link max-[359px]:hidden">
+                {n.label}
+              </a>
+            ) : (
+              <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined} className={`nav-link ${n.hideSm ? 'hidden sm:inline-flex' : ''}`}>
+                {n.label}
+              </Link>
+            ),
+          )}
           <a href={NPM_URL} className="nav-link hidden font-mono !text-[12px] lg:inline-flex">
             v{VERSION}
             <ArrowUpRight className="size-3.5" />
@@ -144,6 +151,7 @@ export function Footer() {
           <FooterCol title="Site" className="col-span-6 sm:col-span-4 md:col-span-2 md:col-start-7">
             <Link href="/styles">Styles</Link>
             <Link href="/playground">Playground</Link>
+            <a href={STUDIO_HREF}>Studio</a>
             <Link href="/docs">Docs</Link>
             <Link href="/docs#claude-skill">Claude skill</Link>
           </FooterCol>

@@ -5,7 +5,7 @@
 	root * /var/www/granients
 	encode zstd gzip
 
-	# Clean URLs: /docs serves docs.html, /styles/mesh serves styles/mesh.html.
+	# Clean URLs: /docs serves docs.html, /styles/mesh serves styles/mesh.html, /studio the studio app.
 	try_files {path} {path}.html {path}/index.html
 	file_server
 
@@ -23,18 +23,19 @@
 		-Server
 	}
 
-	# Vite puts a content hash in every file name under /assets, so these never change.
-	@hashed path /assets/*
+	# Vite puts a content hash in every file name under /assets (the site's and the studio's),
+	# so these never change.
+	@hashed path /assets/* /studio/assets/*
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 
 	@static {
 		path /fonts/* *.webp *.jpg *.png *.svg *.ico *.zip *.webmanifest
-		not path /assets/*
+		not path /assets/* /studio/assets/*
 	}
 	header @static Cache-Control "public, max-age=86400"
 
 	# Pages are checked on every visit so a deploy shows up at once.
-	@pages not path /assets/* /fonts/* *.webp *.jpg *.png *.svg *.ico *.zip *.webmanifest
+	@pages not path /assets/* /studio/assets/* /fonts/* *.webp *.jpg *.png *.svg *.ico *.zip *.webmanifest
 	header @pages Cache-Control "no-cache"
 }
 

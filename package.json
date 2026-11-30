@@ -18,7 +18,7 @@
     "qa:safari": "node scripts/qa-safari.mjs",
     "build:lib": "node packages/granients/scripts/meta.mjs && vite build --config packages/granients/vite.config.ts && node packages/granients/scripts/zip-skill.mjs",
     "site:dev": "vite --config website/vite.config.ts",
-    "site:build": "vite build --config website/vite.config.ts"
+    "site:build": "vite build --config website/vite.config.ts && vite build --mode site"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

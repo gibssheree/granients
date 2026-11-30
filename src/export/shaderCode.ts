@@ -164,7 +164,7 @@ function htmlPage(title: string, glsl: string, duration: number, background: str
 ${glsl.replace(/<\/script/gi, '<\\/script')}
 </script>
 <script>
-// Exported from Generative Studio. Loops every ${f(duration)} s.
+// Exported from Granients Studio (granients.art/studio). Loops every ${f(duration)} s.
 const canvas = document.getElementById('art');
 const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false });
 if (!gl) throw new Error('This browser does not support WebGL2.');
@@ -223,7 +223,7 @@ function threeModule(glsl: string, duration: number): string {
   const body = glsl.replace(/^#version 300 es\n/, '');
   return `import * as THREE from 'three';
 
-// Exported from Generative Studio. Loops every ${f(duration)} s.
+// Exported from Granients Studio (granients.art/studio). Loops every ${f(duration)} s.
 // Usage: scene.add(background.mesh); then call background.update(renderer, seconds) every frame.
 const fragmentShader = /* glsl */ \`${body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${')}\`;
 

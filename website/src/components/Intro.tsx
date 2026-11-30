@@ -4,7 +4,7 @@ import { LiveGradient } from './LiveGradient';
 import { CopyCommand } from './Copy';
 import { ArrowRight, Pause, Play } from './icons';
 import { HERO_LOOKS, lookSwatch } from '../lib/picks';
-import { CATEGORY_COUNT, INSTALL, STYLE_COUNT, styleHref } from '../lib/site';
+import { CATEGORY_COUNT, INSTALL, STUDIO_HREF, STYLE_COUNT, styleHref } from '../lib/site';
 import { Link, useRouter } from '../lib/router';
 import { useMedia, useReducedMotion } from '../lib/hooks';
 import { gsap, magnetic, MOTION, useGsap } from '../lib/motion';
@@ -277,6 +277,9 @@ export function Intro() {
                   <Link href="/styles" className={`link-arrow text-[15px] ${halo}`}>
                     Browse styles <ArrowRight />
                   </Link>
+                  <a href={STUDIO_HREF} className={`link-arrow text-[15px] ${halo}`}>
+                    Open the studio <ArrowRight />
+                  </a>
                 </div>
               </div>
               <div className="intro-ui mt-10 md:absolute md:right-[var(--gutter)] md:bottom-[clamp(28px,5vw,64px)] md:mt-0">

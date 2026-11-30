@@ -12,6 +12,9 @@ export const REPO_URL = 'https://github.com/gibssheree/granients';
 export const CREATOR = { name: 'gilbertsambow', url: 'https://gilbertsambow.com' };
 export const SKILL_ZIP = '/granients-skill.zip';
 
+/** The studio is a separate app (built from the repo root) at /studio/, so links to it are plain links, not router links. */
+export const STUDIO_HREF = '/studio/';
+
 export const STYLE_COUNT: number = __STYLE_COUNT__;
 export const CATEGORY_COUNT: number = __CATEGORY_COUNT__;
 

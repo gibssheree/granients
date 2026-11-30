@@ -32,7 +32,7 @@ function openDb(): Promise<IDBDatabase> {
       resolve(req.result);
     };
     req.onerror = () => reject(req.error ?? new Error('Could not open the local database.'));
-    req.onblocked = () => reject(new Error('Close other Generative Studio tabs so the local database can be updated, then reload.'));
+    req.onblocked = () => reject(new Error('Close other Granients Studio tabs so the local database can be updated, then reload.'));
   });
   return dbPromise;
 }
@@ -147,7 +147,7 @@ export async function importProjectFile(file: File): Promise<string | null> {
   } catch {
     throw new Error(`“${file.name}” is not a project file (it is not valid JSON).`);
   }
-  if (data?.format !== PROJECT_FILE_FORMAT || !data.project || !Array.isArray(data.project.layers)) throw new Error(`“${file.name}” is not a Generative Studio project file.`);
+  if (data?.format !== PROJECT_FILE_FORMAT || !data.project || !Array.isArray(data.project.layers)) throw new Error(`“${file.name}” is not a Granients Studio project file.`);
   await ensureRenderers(data.project.layers.map((l) => l?.generatorId).filter((id): id is string => typeof id === 'string'));
   const revived = reviveProject(data.project);
   const dropped = data.project.layers.length - revived.layers.length;

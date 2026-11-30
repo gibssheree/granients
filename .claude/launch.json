@@ -38,6 +38,20 @@
         "website/scripts/render-server.mjs"
       ],
       "port": 5192
+    },
+    {
+      "name": "website-dist",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5193",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "website/dist"
+      ],
+      "port": 5193
     }
   ]
 }

@@ -48,7 +48,25 @@ export function useIsNarrow() {
  * The same image as the website's; website/scripts/render.html (job=icons) makes it.
  */
 export function Logo({ size = 20 }: { size?: number }) {
-  return <img src="/mark.png" width={size} height={size} alt="" aria-hidden="true" className="logo-mark flex-none rounded-full shadow-[0_0_0_1px_rgb(255_255_255/0.1)]" />;
+  return <img src={`${import.meta.env.BASE_URL}mark.png`} width={size} height={size} alt="" aria-hidden="true" className="logo-mark flex-none rounded-full shadow-[0_0_0_1px_rgb(255_255_255/0.1)]" />;
+}
+
+/** The mark and name. On granients.art (built with a /studio/ base) it links back to the website. */
+function Brand() {
+  const inner = (
+    <>
+      <Logo />
+      <span className="text-[12.5px] font-semibold tracking-[-0.01em] max-[1180px]:hidden">Granients Studio</span>
+    </>
+  );
+  const cls = 'logo-hover flex items-center gap-2 rounded-md pl-1 pr-2 max-[480px]:hidden';
+  return import.meta.env.BASE_URL === '/' ? (
+    <div className={cls}>{inner}</div>
+  ) : (
+    <a href="/" className={cls} title="granients.art" aria-label="Granients home">
+      {inner}
+    </a>
+  );
 }
 
 function ProjectMenu() {
@@ -319,10 +337,7 @@ export function TopBar() {
       >
         <PanelLeft size={15} />
       </IconButton>
-      <div className="logo-hover flex items-center gap-2 pl-1 pr-2 max-[480px]:hidden">
-        <Logo />
-        <span className="text-[12.5px] font-semibold tracking-[-0.01em] max-[1180px]:hidden">Generative Studio</span>
-      </div>
+      <Brand />
       <div className="mx-1 h-4 w-px bg-line-2 max-[1180px]:hidden" />
       <ProjectMenu />
 

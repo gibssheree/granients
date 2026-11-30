@@ -2,12 +2,16 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig({
+// `vite build --mode site` builds the studio for granients.art/studio, into the website's build
+// (run after the website's own build, which empties website/dist). The QA page stays out of it.
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
+  base: mode === 'site' ? '/studio/' : '/',
   resolve: { alias: { '@': new URL('./src', import.meta.url).pathname } },
   build: {
+    ...(mode === 'site' ? { outDir: 'website/dist/studio', emptyOutDir: true } : {}),
     rolldownOptions: {
-      input: { main: 'index.html', qa: 'qa.html' },
+      input: mode === 'site' ? { main: 'index.html' } : { main: 'index.html', qa: 'qa.html' },
       output: {
         // Style code downloads one category at a time (see src/registry.ts): one chunk per pack
         // folder, with the small manifests left in the main bundle, and Three.js on its own for 3D styles.
@@ -30,4 +34,4 @@ export default defineConfig({
   },
   server: { port: 5183, strictPort: true, host: '127.0.0.1' },
   test: { environment: 'node', include: ['src/**/*.test.ts'] },
-});
+}));
