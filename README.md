@@ -16,7 +16,6 @@ Add one to any page with a single HTML tag or a React component. Free and open s
 [![352 styles](https://img.shields.io/badge/styles-352-0e0e10?style=flat-square)](#the-catalogue)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-0e0e10?style=flat-square)](packages/granients/package.json)
 [![Types included](https://img.shields.io/badge/types-included-0e0e10?style=flat-square)](packages/granients/types)
-[![CI](https://img.shields.io/github/actions/workflow/status/gibssheree/granients/ci.yml?branch=main&style=flat-square&label=CI&color=0e0e10)](https://github.com/gibssheree/granients/actions/workflows/ci.yml)
 
 [Quick start](#quick-start) &nbsp;·&nbsp; [Styles](#the-catalogue) &nbsp;·&nbsp; [Options](#options) &nbsp;·&nbsp; [Claude skill](#claude-skill) &nbsp;·&nbsp; [Run it locally](#run-it-locally) &nbsp;·&nbsp; [Contributing](CONTRIBUTING.md)
 
