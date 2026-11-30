@@ -89,7 +89,7 @@ export class GL implements EngineContext {
   private vao: WebGLVertexArrayObject;
   private vs: WebGLShader;
 
-  constructor(canvas: HTMLCanvasElement | OffscreenCanvas) {
+  constructor(canvas: HTMLCanvasElement | OffscreenCanvas, opts: { powerPreference?: WebGLPowerPreference } = {}) {
     const gl = canvas.getContext('webgl2', {
       alpha: true,
       premultipliedAlpha: true,
@@ -97,7 +97,7 @@ export class GL implements EngineContext {
       depth: false,
       stencil: false,
       preserveDrawingBuffer: false,
-      powerPreference: 'high-performance',
+      powerPreference: opts.powerPreference ?? 'high-performance',
     }) as WebGL2RenderingContext | null;
     if (!gl) throw new Error('WebGL2 is not available in this browser.');
     this.gl = gl;

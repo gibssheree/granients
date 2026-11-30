@@ -10,10 +10,10 @@ import { useView } from '@/state/view';
 const MAX_PREVIEW_SIDE = 4096;
 /** Pause playback after this long without input (when the setting is on). */
 const IDLE_PAUSE_MS = 5 * 60_000;
-/** Auto quality keeps the preview's GPU time under this share of each frame. */
-const GPU_SHARE = 0.25;
-/** Auto quality never goes below this fraction of the display's resolution. */
-const AUTO_MIN = 0.35;
+/** Auto quality trims resolution when the preview's GPU time passes this share of each frame. */
+const GPU_SHARE = 0.6;
+/** Even when frames really are dropping, Auto never goes below this fraction of its full resolution. */
+const AUTO_MIN = 0.5;
 
 /**
  * Owns the preview canvas and the render loop. Lives outside React so playback never
@@ -37,9 +37,16 @@ class Stage {
    * frames come too slowly during playback, raised again when there is room. Exports ignore it.
    */
   autoScale = 1;
-  private meter = { frames: 0, seconds: 0, fast: 0, renderedLast: false };
+  private meter = { frames: 0, seconds: 0, fast: 0, renderedLast: false, retried60: false };
   /** When the preview last drew, for the frame-rate cap. */
   private lastDraw = 0;
+  /**
+   * The most frames a second the preview draws while playing: 60 (half a 120 Hz screen's rate, and
+   * smooth), or 30 when Auto finds a style too heavy for 60.
+   */
+  fpsCap = 60;
+  /** Times a return to 60 fps ended in dropped frames; after two, Auto stays at 30 for the session. */
+  private fps60Failures = 0;
   private wasPlaying = false;
   /** Last keyboard, pointer or wheel input anywhere on the page, for pausing when idle. */
   private lastInput = performance.now();
@@ -119,6 +126,8 @@ class Stage {
       if (s.quality === prev.quality) return;
       this.dirty = true;
       if (s.quality === 'auto') this.setAutoScale(1);
+      this.fpsCap = 60;
+      this.fps60Failures = 0;
     });
     const unView = useView.subscribe((s, prev) => {
       if (s.crossfade !== prev.crossfade) this.crossfade();
@@ -274,9 +283,9 @@ class Stage {
       return;
     }
     if (this.canvas.clientWidth === 0 || this.canvas.clientHeight === 0) return;
-    // Draw no more often than the animation changes: its own frame rate during playback (a 120 Hz
-    // screen would otherwise draw four times for every new frame), up to 60 while you interact.
-    const fps = interacting || this.dirty || clock.dirty ? 60 : Math.min(60, Math.max(12, project.timeline.fps));
+    // Draw at most 60 times a second (a 120 Hz screen would otherwise draw twice as often for no
+    // visible gain), or 30 while Auto judges the style too heavy; edits and interaction always get 60.
+    const fps = interacting || this.dirty || clock.dirty ? 60 : this.fpsCap;
     if (now - this.lastDraw < 1000 / fps - 4) return;
     const sinceDraw = this.lastDraw ? (now - this.lastDraw) / 1000 : dt;
     this.lastDraw = now;
@@ -328,8 +337,15 @@ class Stage {
   }
 
   private qualityHint(): number {
-    const q = usePrefs.getState().quality;
-    return q === 'auto' && this.autoScale < 0.6 ? 0.5 : QUALITY[q].hint;
+    return QUALITY[usePrefs.getState().quality].hint;
+  }
+
+  /**
+   * The lowest Auto may go just to save GPU time: one render pixel per screen point (Auto's full
+   * resolution is 1.5 on a Retina display). Only frames that really drop can take it lower.
+   */
+  private sharpFloor(): number {
+    return Math.min(1, 1 / Math.min(Math.max(devicePixelRatio || 1, 1), 1.5));
   }
 
   private setAutoScale(v: number) {
@@ -340,10 +356,13 @@ class Stage {
   }
 
   /**
-   * Auto quality. Where the browser reports GPU time, keep the preview's GPU work under about a
-   * quarter of each frame (a laptop stays cool and quiet); otherwise judge by the frame rate. Over
-   * each stretch of 30 drawn frames, step the resolution down when over budget, and back up after
-   * three stretches comfortably under it.
+   * Auto quality, sharpness first. Over each stretch of 30 drawn frames, when the preview is too
+   * much for this computer (frames dropping, or GPU time over GPU_SHARE of a frame where the
+   * browser reports it), playback first drops from 60 to 30 frames a second. Only if that is not
+   * enough does resolution go down: to one pixel per screen point (sharpFloor) for GPU load, and
+   * as far as AUTO_MIN only when frames are still dropping. Comfortable stretches undo the steps in
+   * reverse: resolution first, then 60 fps (tried patiently where there is no GPU timing).
+   * Shader detail is never lowered.
    */
   private measure(dt: number, fps: number) {
     const m = this.meter;
@@ -359,19 +378,51 @@ class Stage {
     const samples = this.gpu?.samples ?? [];
     const gpuMs = samples.length >= 3 ? samples.reduce((a, b) => a + b, 0) / samples.length : null;
     const budget = (1000 / fps) * GPU_SHARE;
-    const slow = gpuMs !== null ? gpuMs > budget : average > 1.4 / fps;
-    const roomy = gpuMs !== null ? gpuMs < budget * 0.45 : average < 1.1 / fps;
-    if (slow && this.autoScale > AUTO_MIN + 0.01) {
+    const dropping = average > 1.35 / fps;
+    const heavy = gpuMs !== null && gpuMs > budget;
+    const clear = () => {
       m.fast = 0;
       if (this.gpu) this.gpu.samples = [];
-      this.setAutoScale(Math.max(AUTO_MIN, this.autoScale * 0.85));
-    } else if (roomy && this.autoScale < 1) {
-      if (++m.fast >= 3) {
-        m.fast = 0;
-        if (this.gpu) this.gpu.samples = [];
-        this.setAutoScale(Math.min(1, this.autoScale * 1.1));
+    };
+    if (dropping || heavy) {
+      m.fast = 0;
+      // Give up frame rate before sharpness.
+      if (this.fpsCap > 30) {
+        if (dropping && m.retried60) this.fps60Failures++;
+        m.retried60 = false;
+        clear();
+        this.fpsCap = 30;
+        this.notify();
+        return;
       }
-    } else m.fast = 0;
+      const floor = dropping ? AUTO_MIN : this.sharpFloor();
+      if (this.autoScale > floor + 0.01) {
+        clear();
+        this.setAutoScale(Math.max(floor, this.autoScale * 0.88));
+      }
+      return;
+    }
+    // Comfortable: this stretch fits easily (and, to go back to 60 fps, would still fit at twice the rate).
+    const fitsHere = gpuMs === null ? average < 1.1 / fps : gpuMs < budget * 0.7;
+    const fitsAt60 = gpuMs === null ? fitsHere : gpuMs < (1000 / 60) * GPU_SHARE * 0.8;
+    if (!fitsHere || (this.autoScale >= 1 && this.fpsCap >= 60)) {
+      m.fast = 0;
+      return;
+    }
+    if (++m.fast < 2) return;
+    if (this.autoScale < 1) {
+      clear();
+      this.setAutoScale(Math.min(1, this.autoScale * 1.12));
+      return;
+    }
+    // Without GPU timing the only test of 60 fps is to try it, so wait longer and give up after two failures.
+    const patience = gpuMs === null ? 8 : 2;
+    if (this.fpsCap < 60 && fitsAt60 && m.fast >= patience && this.fps60Failures < 2) {
+      clear();
+      m.retried60 = gpuMs === null;
+      this.fpsCap = 60;
+      this.notify();
+    }
   }
 }
 

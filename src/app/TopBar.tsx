@@ -274,7 +274,12 @@ function SettingsMenu() {
         />
         <div className="pt-1.5 text-[11px] leading-snug text-fg-3">
           {QUALITY[quality].note}
-          {quality === 'auto' && <span className="text-fg-2"> Now drawing at {Math.round(stage.autoScale * 100)}%.</span>} Exports always render at full quality.
+          {quality === 'auto' && (
+            <span className="text-fg-2">
+              {' '}
+              Now {Math.round(stage.autoScale * 100)}% sharpness, up to {stage.fpsCap} fps.
+            </span>
+          )} Exports always render at full quality.
         </div>
 
         <label className="mt-2.5 flex min-h-[26px] items-center justify-between gap-3 text-fg-2">

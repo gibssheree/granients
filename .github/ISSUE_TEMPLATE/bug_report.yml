@@ -1,0 +1,49 @@
+name: Bug report
+description: Something looks wrong, doesn't draw, or doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report this. The more of the details below you can give, the faster it can be fixed.
+  - type: input
+    id: style
+    attributes:
+      label: Style id
+      description: Which style shows the problem? Leave empty if it isn't about one style.
+      placeholder: gradients/mesh-gradient
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect to see? A screenshot or a short recording helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: The smallest code that shows the problem is ideal.
+      render: html
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - The granients package
+        - The website
+        - Generative Studio
+        - The CLI or the Claude skill
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 0.1.0
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Safari 18 on macOS 15
+    validations:
+      required: true

@@ -2,6 +2,11 @@
   "name": "generative-studio",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gibssheree/granients.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +15,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "qa": "node scripts/qa.mjs",
-    "qa:safari": "node scripts/qa-safari.mjs"
+    "qa:safari": "node scripts/qa-safari.mjs",
+    "build:lib": "node packages/granients/scripts/meta.mjs && vite build --config packages/granients/vite.config.ts && node packages/granients/scripts/zip-skill.mjs",
+    "site:dev": "vite --config website/vite.config.ts",
+    "site:build": "vite build --config website/vite.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

@@ -1,0 +1,77 @@
+{
+  "name": "granients",
+  "version": "0.1.0",
+  "description": "352 animated gradient and generative styles for the web: mesh, aurora, liquid, grain, glass, particles and more. A web component and a React component, drawn with WebGL2. Includes a Claude skill.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gibssheree/granients.git",
+    "directory": "packages/granients"
+  },
+  "homepage": "https://github.com/gibssheree/granients#readme",
+  "bugs": {
+    "url": "https://github.com/gibssheree/granients/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/element.js"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./element": {
+      "types": "./types/element.d.ts",
+      "import": "./dist/element.js"
+    },
+    "./react": {
+      "types": "./types/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./styles": {
+      "types": "./types/styles.d.ts",
+      "import": "./dist/styles.js"
+    },
+    "./styles.json": "./dist/styles.json",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "granients": "./bin/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "types",
+    "bin",
+    "skill",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "gradient",
+    "animated-gradient",
+    "mesh-gradient",
+    "aurora",
+    "background",
+    "webgl",
+    "shader",
+    "generative-art",
+    "web-component",
+    "react",
+    "claude-skill"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

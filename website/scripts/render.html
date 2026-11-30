@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Render site images</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+      body { margin: 24px; background: #111; color: #ddd; font: 13px/1.5 ui-monospace, monospace; }
+      canvas#stage { width: 320px; height: 200px; display: block; border-radius: 4px; }
+      #log { white-space: pre-wrap; margin-top: 12px; max-height: 60vh; overflow: auto; }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <div id="status"></div>
+    <div id="log"></div>
+    <script type="module">
+      import { createGradient } from '/pkg/index.js';
+
+      const params = new URLSearchParams(location.search);
+      const job = params.get('job') ?? 'thumbs';
+      const stage = document.getElementById('stage');
+      const status = document.getElementById('status');
+      const log = document.getElementById('log');
+      const errors = [];
+      window.__progress = { job, done: 0, total: 0, finished: false, errors };
+
+      const say = (line) => (log.textContent = `${line}\n${log.textContent}`.slice(0, 20000));
+      const ctl = createGradient(stage, { paused: true, onError: (m) => { errors.push(m); say(`! ${m}`); } });
+
+      async function save(path, blob) {
+        const res = await fetch(`/save?path=${encodeURIComponent(path)}`, { method: 'POST', body: blob });
+        if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
+      }
+
+      /** Draw one style and return its still. `time: NaN` asks for the style's own preview moment. */
+      async function render(options, size) {
+        await ctl.update({ preset: undefined, colors: undefined, effects: undefined, seed: undefined, params: undefined, background: undefined, time: NaN, ...options });
+        return ctl.snapshot({ type: 'image/webp', quality: 0.84, ...size });
+      }
+
+      async function thumbs() {
+        const { styles } = await (await fetch('/pkg/styles.json')).json();
+        const only = params.get('only');
+        const from = Number(params.get('from') ?? 0);
+        const list = styles.filter((s) => !only || s.category === only).slice(from);
+        window.__progress.total = list.length;
+        for (const s of list) {
+          const t0 = performance.now();
+          try {
+            const blob = await renderFresh({ preset: s.id }, { width: 640, height: 400 });
+            await save(`styles/${s.id.replace('/', '-')}.webp`, blob);
+            say(`${s.id}  ${(blob.size / 1024).toFixed(0)} kB  ${Math.round(performance.now() - t0)} ms`);
+          } catch (err) {
+            errors.push(`${s.id}: ${err.message}`);
+            say(`! ${s.id}: ${err.message}`);
+          }
+          window.__progress.done++;
+          status.textContent = `${window.__progress.done} / ${list.length}`;
+          // Let the GPU breathe between styles.
+          await new Promise((r) => setTimeout(r, 40));
+        }
+      }
+
+      // The home page hero: a calm style, recoloured. Keep in sync with website/src/lib/picks.ts.
+      const HERO = { preset: 'gradients/liquid-gradient' };
+
+      // Large stills. Edited by hand as the site's picks change; keep in sync with website/src/lib/picks.ts.
+      const LOOKS = {
+        mesh: { preset: 'gradients/mesh-gradient' },
+        sunset: { preset: 'gradients/sunset-gradient' },
+        grainy: { preset: 'gradients/grainy-gradient' },
+        holo: { preset: 'gradients/holographic-gradient' },
+      };
+      // Grain does not compress; these posters are smaller and lighter (the live canvas replaces them at once).
+      const LOOK_QUALITY = { grainy: 0.55, holo: 0.7 };
+      const STILLS = [
+        // Hero posters, shown until the live canvas has drawn (and when WebGL2 is missing).
+        { path: 'stills/hero.webp', options: HERO, size: { width: 2400, height: 1350 } },
+        { path: 'stills/hero-mobile.webp', options: HERO, size: { width: 900, height: 1500 } },
+        // Small swatches for the hero's look buttons.
+        ...Object.entries({ liquid: HERO, ...LOOKS }).map(([key, options]) => ({ path: `stills/look-${key}.webp`, options, size: { width: 160, height: 160 } })),
+        ...Object.entries(LOOKS).flatMap(([key, options]) => [
+          { path: `stills/hero-${key}.webp`, options, size: { width: LOOK_QUALITY[key] ? 1600 : 2400, height: LOOK_QUALITY[key] ? 900 : 1350, ...(LOOK_QUALITY[key] ? { quality: LOOK_QUALITY[key] } : {}) } },
+          { path: `stills/hero-${key}-mobile.webp`, options, size: { width: LOOK_QUALITY[key] ? 600 : 900, height: LOOK_QUALITY[key] ? 1000 : 1500, ...(LOOK_QUALITY[key] ? { quality: LOOK_QUALITY[key] } : {}) } },
+        ]),
+        // The showcase: styles inside everyday interfaces.
+        { path: 'show/site.webp', options: { preset: 'gradients/mesh-gradient', colors: ['#ffd6c9', '#ffb38a', '#b9a7ff', '#7fd4ff', '#f6efe6'] }, size: { width: 1600, height: 1000 } },
+        { path: 'show/card.webp', options: { preset: 'gradients/holographic-gradient' }, size: { width: 856, height: 540 } },
+        { path: 'show/phone.webp', options: { preset: 'nature/aurora-borealis' }, size: { width: 660, height: 1320 } },
+        { path: 'show/album.webp', options: { preset: 'gradients/noise-gradient' }, size: { width: 900, height: 900 } },
+        { path: 'show/ticket.webp', options: { preset: 'retro/synthwave' }, size: { width: 1200, height: 700 } },
+        { path: 'show/email.webp', options: { preset: 'gradients/fluid-gradient' }, size: { width: 1400, height: 560 } },
+        { path: 'show/profile.webp', options: { preset: 'gradients/animated-gradient' }, size: { width: 1600, height: 640 } },
+        { path: 'show/orb.webp', options: { preset: 'gradients/neon-gradient' }, size: { width: 800, height: 800 } },
+        { path: 'show/icon.webp', options: { preset: 'gradients/glass-gradient' }, size: { width: 600, height: 600 } },
+        { path: 'show/signin.webp', options: { preset: 'futuristic/claymorphism' }, size: { width: 1400, height: 800 } },
+      ];
+
+      /**
+       * One controller per still. Reusing one for the same style twice would skip the rebuild that
+       * resets the clock, so `time: NaN` would reach the shader.
+       */
+      async function renderFresh(options, size) {
+        const c = document.createElement('canvas');
+        c.style.cssText = 'width:160px;height:100px;display:block';
+        document.body.append(c);
+        const g = createGradient(c, { paused: true, ...options, onError: (m) => errors.push(m) });
+        try {
+          await g.ready;
+          return await g.snapshot({ type: 'image/webp', quality: 0.84, ...size });
+        } finally {
+          g.destroy();
+          c.remove();
+        }
+      }
+
+      async function stills() {
+        const only = params.get('only');
+        const list = STILLS.filter((s) => !only || s.path.includes(only));
+        window.__progress.total = list.length;
+        for (const s of list) {
+          stage.style.aspectRatio = `${s.size.width} / ${s.size.height}`;
+          stage.style.height = 'auto';
+          const blob = await renderFresh(s.options, s.size);
+          await save(s.path, blob);
+          say(`${s.path}  ${(blob.size / 1024).toFixed(0)} kB`);
+          window.__progress.done++;
+        }
+      }
+
+      /** The social card: a still of the hero style with the name set in the site's typeface. */
+      async function og() {
+        window.__progress.total = 1;
+        await document.fonts.load('500 96px "Instrument Sans"');
+        await document.fonts.load('400 26px "IBM Plex Mono"');
+        const W = 1200, H = 630;
+        const blob = await renderFresh(HERO, { width: W, height: H, type: 'image/png' });
+        const img = await createImageBitmap(blob);
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        // A soft scrim on the left so the words read on any frame.
+        const scrim = g.createLinearGradient(0, 0, W * 0.9, 0);
+        scrim.addColorStop(0, 'rgba(6,8,16,0.62)');
+        scrim.addColorStop(0.5, 'rgba(6,8,16,0.4)');
+        scrim.addColorStop(1, 'rgba(6,8,16,0)');
+        g.fillStyle = scrim;
+        g.fillRect(0, 0, W, H);
+        g.fillStyle = '#f5f4f0';
+        g.font = '600 34px "Instrument Sans"';
+        g.letterSpacing = '-1px';
+        g.fillText('granients', 76, 100);
+        g.font = '500 76px "Instrument Sans"';
+        g.letterSpacing = '-2.5px';
+        g.fillText('Add moving gradients', 72, 300);
+        g.fillText('to anything you build.', 72, 380);
+        g.letterSpacing = '0px';
+        g.font = '400 26px "IBM Plex Mono"';
+        g.fillStyle = 'rgba(245,244,240,0.86)';
+        g.fillText('npm i granients', 76, 520);
+        g.fillText('352 styles · WebGL2 · any framework', 76, 560);
+        const out = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+        await save('og.jpg', out);
+        say(`og.jpg  ${(out.size / 1024).toFixed(0)} kB`);
+        window.__progress.done = 1;
+      }
+
+      /** Explore: `?job=try&spec=<json array of options>` renders candidates into the page (nothing is saved). */
+      async function explore() {
+        const list = JSON.parse(params.get('spec') ?? '[]');
+        window.__progress.total = list.length;
+        const grid = document.createElement('div');
+        grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px';
+        document.body.prepend(grid);
+        for (const [i, options] of list.entries()) {
+          const blob = await render(options, { width: 640, height: 360 });
+          const fig = document.createElement('figure');
+          fig.style.margin = '0';
+          fig.innerHTML = `<img style="width:100%;display:block" src="${URL.createObjectURL(blob)}"><figcaption>${i + 1}. ${options.preset}</figcaption>`;
+          grid.append(fig);
+          window.__progress.done++;
+        }
+      }
+
+      try {
+        if (job === 'try') await explore();
+        else if (job === 'thumbs') await thumbs();
+        else if (job === 'stills') await stills();
+        else if (job === 'og') await og();
+      } catch (err) {
+        errors.push(String(err));
+        say(`! ${err}`);
+      }
+      window.__progress.finished = true;
+      status.textContent += `  done, ${errors.length} errors`;
+    </script>
+  </body>
+</html>

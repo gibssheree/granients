@@ -1,0 +1,20 @@
+/**
+ * Who runs the site. Fill these in before launch: the privacy policy and the terms name them, and
+ * the build prints a warning while any of them is empty. No browser APIs here (the build reads it).
+ */
+export const OWNER = {
+  /** The person or company responsible for the site, as it should appear in the legal pages. */
+  name: '',
+  /** An address for privacy and legal questions. */
+  email: '',
+  /** Whose law governs the terms, e.g. 'England and Wales' or 'the Netherlands'. */
+  law: '',
+  /** The company that hosts the site, e.g. 'Vercel Inc.' or 'Cloudflare, Inc.'. Optional. */
+  host: '',
+};
+
+/** The date the legal pages last changed. Update it whenever their wording does. */
+export const LEGAL_UPDATED = '30 November 2026';
+
+/** The fields the legal pages cannot do without. */
+export const missingOwnerFields = () => (['name', 'email', 'law'] as const).filter((k) => !OWNER[k].trim());

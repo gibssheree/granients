@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Granients · Live gradients for the web</title>
+    <meta name="description" content="352 animated gradients for websites and apps, drawn live with WebGL2. Add one with an HTML tag or a React component." />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Granients · Live gradients for the web" />
+    <meta property="og:description" content="352 animated gradients for websites and apps, drawn live with WebGL2. Add one with an HTML tag or a React component." />
+    <meta property="og:image" content="/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/fonts/instrument-sans-normal-400-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Only the home page shows the hero still, so only it asks for the image early.
+      if (location.pathname === '/') {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'image';
+        link.href = matchMedia('(max-width: 699px)').matches ? '/stills/hero-mobile.webp' : '/stills/hero.webp';
+        link.fetchPriority = 'high';
+        document.head.append(link);
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <p style="padding: 24px; font-family: system-ui">Granients: 352 live gradient styles for the web. Install with <code>npm i granients</code>.</p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

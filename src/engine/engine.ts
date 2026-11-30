@@ -73,8 +73,8 @@ export class Engine {
   /** Spring state for smoothed motion driven by live input. */
   readonly motion = new MotionState();
 
-  constructor(canvas: HTMLCanvasElement | OffscreenCanvas) {
-    this.ctx = new GL(canvas);
+  constructor(canvas: HTMLCanvasElement | OffscreenCanvas, opts: { powerPreference?: WebGLPowerPreference } = {}) {
+    this.ctx = new GL(canvas, opts);
   }
 
   private targets(w: number, h: number): TargetSet {

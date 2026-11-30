@@ -1,0 +1,22 @@
+name: Style or feature idea
+description: Suggest a new style, an option or an improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the style or feature. For a style, a reference image or link is perfect.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would you use it for?
+      description: The page or product you have in mind helps us get the details right.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to help build this.

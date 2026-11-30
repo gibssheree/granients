@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>granients examples</title>
+    <!-- Loaded the way a CDN serves it: the main file, with each category's code fetched beside it on demand. -->
+    <script type="module" src="../dist/element.js"></script>
+    <style>
+      :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+      body { margin: 0; background: #0b0b0d; color: #f4f4f6; }
+      .hero { height: 62vh; display: grid; place-items: center; text-align: center; }
+      .hero h1 { font-size: clamp(2rem, 6vw, 4.5rem); margin: 0; letter-spacing: -0.03em; }
+      .hero p { opacity: 0.85; margin: 0.6rem 0 1.2rem; }
+      .hero button { font: inherit; padding: 0.6rem 1.1rem; border-radius: 999px; border: 0; background: #fff; color: #111; cursor: pointer; margin: 0 0.25rem; }
+      main { padding: 32px 16px 64px; max-width: 1100px; margin: 0 auto; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+      figure { margin: 0; border-radius: 14px; overflow: hidden; background: #16161a; }
+      figure generative-gradient { height: 200px; }
+      figcaption { padding: 10px 12px; font-size: 13px; color: #b5b5bd; }
+      code { color: #fff; }
+      #shot { max-width: 100%; border-radius: 12px; margin-top: 16px; display: none; }
+      #status { font: 12px ui-monospace, monospace; color: #8a8a94; margin-top: 16px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <generative-gradient id="hero" class="hero" preset="gradients/aurora-gradient" colors="#0b1026,#2b59ff,#19f5a0,#b14dff">
+      <div>
+        <h1>Gradients that move</h1>
+        <p>352 live styles. One tag.</p>
+        <button id="toggle">Pause</button>
+        <button id="snap">Snapshot</button>
+      </div>
+    </generative-gradient>
+
+    <main>
+      <div class="grid">
+        <figure><generative-gradient preset="liquid/lava-lamp" colors="#ff3d00,#ffb300" speed="0.7"></generative-gradient><figcaption><code>liquid/lava-lamp</code> with two colours</figcaption></figure>
+        <figure><generative-gradient preset="gradients/mesh-gradient" effects="textures/film-grain"></generative-gradient><figcaption><code>gradients/mesh-gradient</code> + <code>textures/film-grain</code></figcaption></figure>
+        <figure><generative-gradient preset="directions/synthwave"></generative-gradient><figcaption><code>directions/synthwave</code> (a scene)</figcaption></figure>
+        <figure><generative-gradient preset="particles/particle-networks"></generative-gradient><figcaption><code>particles/particle-networks</code></figcaption></figure>
+        <figure><generative-gradient preset="waves/topographic-lines" colors="#f2e8cf,#386641"></generative-gradient><figcaption><code>waves/topographic-lines</code> recoloured</figcaption></figure>
+        <figure><generative-gradient preset="geometry/torus-geometry"></generative-gradient><figcaption><code>geometry/torus-geometry</code> (3D, loads Three.js)</figcaption></figure>
+      </div>
+      <img id="shot" alt="Snapshot of the hero gradient" />
+      <div id="status"></div>
+    </main>
+
+    <script type="module">
+      const hero = document.getElementById('hero');
+      const status = document.getElementById('status');
+      const errors = [];
+      document.addEventListener('gradient-error', (e) => {
+        errors.push(e.detail.message);
+        status.textContent = `errors:\n${errors.join('\n')}`;
+      });
+      document.getElementById('toggle').onclick = (e) => {
+        const playing = hero.controller.playing;
+        playing ? hero.pause() : hero.play();
+        e.target.textContent = playing ? 'Play' : 'Pause';
+      };
+      document.getElementById('snap').onclick = async () => {
+        const blob = await hero.snapshot({ width: 1200 });
+        const img = document.getElementById('shot');
+        img.src = URL.createObjectURL(blob);
+        img.style.display = 'block';
+      };
+      await customElements.whenDefined('generative-gradient');
+      const all = [...document.querySelectorAll('generative-gradient')];
+      const results = await Promise.allSettled(all.map((el) => el.ready));
+      window.__ready = results.map((r, i) => `${all[i].getAttribute('preset')}: ${r.status}`);
+      if (!errors.length) status.textContent = `ready:\n${window.__ready.join('\n')}`;
+      window.__errors = errors;
+    </script>
+  </body>
+</html>
