@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { createServer, defineConfig, type Plugin } from 'vite';
 import { categoryMeta, pageMeta, styleMeta, type PageMeta } from './src/lib/meta.ts';
+import { faqs } from './src/lib/faq.ts';
 import { missingOwnerFields } from './src/lib/owner.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -120,6 +121,19 @@ function staticPages(): Plugin {
       });
       const homeLd = ld(
         { '@type': 'WebSite', name: 'Granients', alternateName: 'granients', url: absolute('/') },
+        // Who Granients is: the name, the logo and its other homes, so search engines treat "Granients"
+        // as a name rather than a misspelling of "gradients".
+        {
+          '@type': 'Organization',
+          name: 'Granients',
+          url: absolute('/'),
+          logo: absolute('/icon-512.png'),
+          sameAs: ['https://github.com/gibssheree/granients', 'https://www.npmjs.com/package/granients'],
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: faqs(catalogue.styles.length, catalogue.categories.length).map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+        },
         {
           '@type': 'SoftwareSourceCode',
           name: 'Granients',

@@ -7,6 +7,7 @@ import { SectionHead } from '../components/Chrome';
 import { SplitChars, SplitWords } from '../components/Split';
 import { Showcase } from '../components/Showcase';
 import { StudioPromo } from '../components/StudioPromo';
+import { Faq } from '../components/Faq';
 import { Performance } from '../components/Performance';
 import { ArrowRight, Download } from '../components/icons';
 import { CATEGORY_COUNT, INSTALL, SKILL_ZIP, STYLE_COUNT } from '../lib/site';
@@ -31,6 +32,7 @@ export function Home() {
       <StudioPromo />
       <Frameworks />
       <Performance />
+      <Faq />
       <Closing />
     </>
   );

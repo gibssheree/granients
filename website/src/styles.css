@@ -1715,6 +1715,56 @@
     box-shadow: inset 0 0 0 1px rgb(14 14 16 / 0.1);
   }
 
+  /* Questions and answers: hairlines between them, a plus that turns into a minus when open. */
+  .faq-item {
+    border-top: 1px solid var(--line);
+  }
+
+  .faq-item:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .faq-q {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-block: 22px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .faq-q::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-mark {
+    position: relative;
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  .faq-mark::before,
+  .faq-mark::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 1.5px;
+    margin-top: -0.75px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform 300ms var(--ease-out);
+  }
+
+  .faq-mark::after {
+    transform: rotate(90deg);
+  }
+
+  .faq-item[open] .faq-mark::after {
+    transform: rotate(0deg);
+  }
+
   /* The studio screenshot: a dark window on the white page, over a soft glow in the brand colours. */
   .studio-shot {
     position: relative;

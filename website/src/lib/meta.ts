@@ -13,7 +13,7 @@ export function pageMeta(styles: number, categories: number) {
   return {
     home: {
       title: `${NAME} · Free animated gradient backgrounds for websites`,
-      description: `${styles} free animated gradient backgrounds for websites: mesh, aurora, grainy, liquid, glass and more, drawn live with WebGL. Add one with an HTML tag or React.`,
+      description: `Granients is a free library of ${styles} animated gradient backgrounds for websites: mesh, aurora, grainy, liquid, glass and more. Add one with an HTML tag or React.`,
     },
     styles: {
       title: `${styles} animated gradient backgrounds · ${NAME}`,

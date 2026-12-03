@@ -4,6 +4,8 @@
 
 You use one tag or one React component, and it works with any framework. It has no dependencies, and each category downloads only when you use one of its styles. A Claude skill is included.
 
+**Website: [granients.art](https://granients.art)**. Browse all 352 styles live, try your own colours in the [playground](https://granients.art/playground), or design and export your own in [Granients Studio](https://granients.art/studio/).
+
 ```html
 <script type="module" src="https://cdn.jsdelivr.net/npm/granients@1.0.0/dist/element.js"></script>
 

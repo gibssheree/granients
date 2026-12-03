@@ -273,7 +273,7 @@ export function Intro() {
                     </Fragment>
                   ))}
                 </h1>
-                <p className={`intro-fade lede mt-8 max-w-[40ch] transition-colors duration-700 md:mt-10 ${light ? 'text-ink/80' : `text-snow ${halo}`}`}>{STYLE_COUNT} live WebGL gradients for any site. Paste one tag, or let your coding agent add it.</p>
+                <p className={`intro-fade lede mt-8 max-w-[40ch] transition-colors duration-700 md:mt-10 ${light ? 'text-ink/80' : `text-snow ${halo}`}`}>Granients is {STYLE_COUNT} free, animated gradient backgrounds for any website. Paste one tag, or let your coding agent add it.</p>
                 <div className="intro-fade mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
                   <span data-magnetic>
                     <CopyCommand command={INSTALL} tone="glass" />

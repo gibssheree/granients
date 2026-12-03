@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="website/public/og.jpg" alt="Granients: add moving gradients to anything you build" width="100%" />
+<a href="https://granients.art"><img src="website/public/og.jpg" alt="Granients: add moving gradients to anything you build" width="100%" /></a>
 
 <br />
 <br />
@@ -10,6 +10,8 @@
 **352 animated gradients for the web.**<br />
 Add one to any page with a single HTML tag or a React component. Free and open source.
 
+**[granients.art](https://granients.art)**: browse every style live, try your colours in the [playground](https://granients.art/playground), or design your own in [Granients Studio](https://granients.art/studio/).
+
 <br />
 
 [![npm](https://img.shields.io/npm/v/granients?style=flat-square&color=0e0e10&label=npm)](https://www.npmjs.com/package/granients)
@@ -18,7 +20,7 @@ Add one to any page with a single HTML tag or a React component. Free and open s
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-0e0e10?style=flat-square)](packages/granients/package.json)
 [![Types included](https://img.shields.io/badge/types-included-0e0e10?style=flat-square)](packages/granients/types)
 
-[Quick start](#quick-start) &nbsp;·&nbsp; [Styles](#the-catalogue) &nbsp;·&nbsp; [Options](#options) &nbsp;·&nbsp; [Claude skill](#claude-skill) &nbsp;·&nbsp; [Run it locally](#run-it-locally) &nbsp;·&nbsp; [Contributing](CONTRIBUTING.md)
+[Website](https://granients.art) &nbsp;·&nbsp; [Quick start](#quick-start) &nbsp;·&nbsp; [Styles](#the-catalogue) &nbsp;·&nbsp; [Options](#options) &nbsp;·&nbsp; [Claude skill](#claude-skill) &nbsp;·&nbsp; [Run it locally](#run-it-locally) &nbsp;·&nbsp; [Contributing](CONTRIBUTING.md)
 
 </div>
 
