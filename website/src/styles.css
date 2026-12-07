@@ -1846,7 +1846,7 @@
     transform: rotate(0deg);
   }
 
-  /* The studio screenshot: a dark window on the white page, over a soft glow in the brand colours. */
+  /* The studio screenshot: a dark window on the white page, over a pale, slowly moving aurora. */
   .studio-shot {
     position: relative;
     display: block;
@@ -1866,14 +1866,23 @@
       0 30px 60px -30px rgb(14 14 16 / 0.35);
   }
 
+  /* Behind the bottom of the screenshot and reaching `--below` under it: brightest along the bottom
+     edge, gone by the features' headings. */
   .studio-glow {
+    --below: clamp(90px, 11vw, 150px);
+    --glow-mask: radial-gradient(closest-side at 50% calc(100% - var(--below)), #000 35%, rgb(0 0 0 / 0.45) 70%, transparent);
     position: absolute;
-    inset: 10% 6% -4%;
+    inset: 55% -6% calc(-1 * var(--below));
     z-index: -1;
-    border-radius: 40%;
-    background: linear-gradient(100deg, #7ee8ff, #8f7cff 35%, #ff5fb0 65%, #ffb26b);
-    filter: blur(clamp(40px, 7vw, 90px));
-    opacity: 0.45;
+    pointer-events: none;
+    -webkit-mask-image: var(--glow-mask);
+    mask-image: var(--glow-mask);
+    opacity: 0.85;
+  }
+
+  /* The aurora is drawn on black in the opposite colours (see StudioPromo): inverting it gives white and the pale veils. */
+  .studio-aurora {
+    filter: invert(1);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -1889,7 +1898,7 @@
     }
 
     .studio-shot:hover .studio-glow {
-      opacity: 0.7;
+      opacity: 1;
     }
   }
 
