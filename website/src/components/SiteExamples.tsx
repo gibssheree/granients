@@ -3,7 +3,7 @@ import { Link } from '../lib/router';
 import { STYLE_COUNT, styleHref } from '../lib/site';
 import { gsap, MOTION, ScrollTrigger, useGsap } from '../lib/motion';
 import { SectionHead } from './Chrome';
-import { useHoverLive } from './HoverLive';
+import { useHoverLive, type LiveExtra } from './HoverLive';
 import { ArrowRight, ArrowUpRight } from './icons';
 
 type Slot = RefObject<HTMLDivElement | null>;
@@ -14,13 +14,14 @@ type Slot = RefObject<HTMLDivElement | null>;
  * snapshot() (website/scripts/render.html, `sites/`); hovering a site plays its style live.
  * Keep the presets and colours in sync with render.html.
  */
-const SITES: { name: string; kind: string; page: string; style: string; id: string; colors: string[]; ui: (slot: Slot) => ReactNode }[] = [
+const SITES: { name: string; kind: string; page: string; style: string; id: string; colors: string[]; extra?: LiveExtra; ui: (slot: Slot) => ReactNode }[] = [
   { name: 'ai', kind: 'AI startup', page: 'Lumen · Research copilot', style: 'Aurora Gradient', id: 'gradients/aurora-gradient', colors: ['#03040c', '#0b1a4a', '#2f6bff', '#7c4dff', '#19f5c0'], ui: (s) => <AiSite slot={s} /> },
   { name: 'pricing', kind: 'SaaS pricing', page: 'Fieldnote · Pricing', style: 'Mesh Gradient', id: 'gradients/mesh-gradient', colors: ['#ffc8d6', '#b8c8ff', '#c9f0dd', '#a8e0f0', '#ffe1c7'], ui: (s) => <PricingSite slot={s} /> },
   { name: 'portfolio', kind: 'Studio portfolio', page: 'Ono · Design studio', style: 'Liquid Art', id: 'liquid/liquid-art', colors: ['#111114', '#ff5a36', '#f4efe6', '#2b59ff', '#ffd23f'], ui: (s) => <PortfolioSite slot={s} /> },
   { name: 'shop', kind: 'Online shop', page: 'Halo · Buds', style: 'Iridescent Gradient', id: 'gradients/iridescent-gradient', colors: ['#ffd1e8', '#c9b6ff', '#9be7ff', '#b8ffd9', '#fff1b8', '#ffd1e8'], ui: (s) => <ShopSite slot={s} /> },
   { name: 'festival', kind: 'Music festival', page: 'Afterglow · 2027', style: 'Sunset Gradient', id: 'gradients/sunset-gradient', colors: ['#fff2b0', '#ffc15a', '#ff7b54', '#d9437a', '#6a2c91', '#1d1247'], ui: (s) => <FestivalSite slot={s} /> },
-  { name: 'fintech', kind: 'Fintech app', page: 'Pennant · Money', style: 'Grainy Gradient', id: 'gradients/grainy-gradient', colors: ['#03060d', '#061527', '#0a3a44', '#1f8f7a', '#04080f'], ui: (s) => <FintechSite slot={s} /> },
+  // A soft mesh with light film grain: Grainy Gradient's look with half its grain.
+  { name: 'fintech', kind: 'Fintech app', page: 'Pennant · Money', style: 'Mesh Gradient + Film Grain', id: 'gradients/mesh-gradient', colors: ['#03060d', '#061527', '#0a3a44', '#1f8f7a', '#04080f'], extra: { params: { softness: 0.78, warp: 0.35, drift: 0.14, speed: 0.6 }, effects: ['textures/film-grain'] }, ui: (s) => <FintechSite slot={s} /> },
   { name: 'devtool', kind: 'Developer tool', page: 'Quanta · Docs', style: 'Topographic Lines', id: 'waves/topographic-lines', colors: ['#06080d', '#16314f', '#3ddbd9', '#c8fbff'], ui: (s) => <DevSite slot={s} /> },
   { name: 'waitlist', kind: 'Waitlist page', page: 'Orbit · Coming soon', style: 'Lava Lamp', id: 'liquid/lava-lamp', colors: ['#1d0638', '#6a0f58', '#ff3b2f', '#ff9a1f', '#ffe27a'], ui: (s) => <WaitlistSite slot={s} /> },
   { name: 'restaurant', kind: 'Restaurant', page: 'Sable · Book a table', style: 'Marble Texture', id: 'liquid/marble-texture', colors: ['#1a1614', '#2b2420', '#5a4a3e', '#b08d6a', '#efe3d0'], ui: (s) => <RestaurantSite slot={s} /> },
@@ -73,10 +74,10 @@ export function SiteExamples() {
   );
 }
 
-function Site({ kind, page, style, id, colors, ui }: (typeof SITES)[number]) {
+function Site({ kind, page, style, id, colors, extra, ui }: (typeof SITES)[number]) {
   const slot = useRef<HTMLDivElement>(null);
   const { enter, leave } = useHoverLive();
-  const on = () => slot.current && enter(slot.current, id, colors);
+  const on = () => slot.current && enter(slot.current, id, colors, extra);
   const off = () => slot.current && leave(slot.current);
   return (
     <Link

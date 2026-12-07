@@ -6,9 +6,15 @@ import { useReducedMotion } from '../lib/hooks';
 let core: Promise<typeof import('granients')> | null = null;
 const loadCore = () => (core ??= import('granients'));
 
+/** Optional settings for the first layer and effects on top, as the still was rendered with. */
+export interface LiveExtra {
+  params?: Record<string, number>;
+  effects?: string[];
+}
+
 interface HoverLive {
   /** `colors` is always given (the style's own, or custom ones), so one hover's palette never carries into the next. */
-  enter(slot: HTMLElement, id: string, colors: string[]): void;
+  enter(slot: HTMLElement, id: string, colors: string[], extra?: LiveExtra): void;
   leave(slot: HTMLElement): void;
 }
 
@@ -25,6 +31,7 @@ export function HoverLiveProvider({ children }: { children: ReactNode }) {
     ctl: null as GradientController | null,
     preset: '',
     colors: '',
+    extra: '',
     owner: null as HTMLElement | null,
     timer: 0,
     token: 0,
@@ -45,7 +52,7 @@ export function HoverLiveProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const enter = useCallback(
-    (slot: HTMLElement, id: string, colors: string[]) => {
+    (slot: HTMLElement, id: string, colors: string[], extra: LiveExtra = {}) => {
       if (reduced) return;
       const st = s.current;
       clearTimeout(st.timer);
@@ -63,15 +70,18 @@ export function HoverLiveProvider({ children }: { children: ReactNode }) {
         if (!st.ctl) {
           const { createGradient } = await loadCore();
           if (token !== st.token || st.ctl || !st.canvas) return;
-          st.ctl = createGradient(st.canvas, { preset: id, colors, quality: 1.25, onError: () => {} });
+          st.ctl = createGradient(st.canvas, { preset: id, colors, params: extra.params, effects: extra.effects, quality: 1.25, onError: () => {} });
           st.preset = id;
           st.colors = colors.join();
-        } else if (st.preset !== id) {
+          st.extra = JSON.stringify(extra);
+        } else if (st.preset !== id || st.extra !== JSON.stringify(extra)) {
           st.preset = id;
           st.colors = colors.join();
+          st.extra = JSON.stringify(extra);
           // `time: NaN` returns to the style's own preview moment, which is the frame its thumbnail shows.
-          // (Only with a new preset: on the same preset it would leave the clock at NaN.)
-          void st.ctl.update({ preset: id, colors, time: NaN });
+          // (Only with a new preset: on the same preset it would leave the clock at NaN.) Settings and
+          // effects are always passed, so one hover's never carry into the next.
+          void st.ctl.update({ preset: id, colors, params: extra.params, effects: extra.effects, time: NaN });
         } else if (st.colors !== colors.join()) {
           st.colors = colors.join();
           void st.ctl.update({ colors });
