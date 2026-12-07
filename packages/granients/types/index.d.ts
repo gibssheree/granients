@@ -26,7 +26,11 @@ export interface GradientOptions {
   background?: string;
   /** Leave the background transparent, so the page shows through gaps. */
   transparent?: boolean;
-  /** Advanced: override the style's settings by name (the names are listed in the studio's code panel). */
+  /**
+   * Advanced: override the style's settings by name (the names are listed in the studio's code panel).
+   * Each name goes to the first layer of the style that has it, so one object tunes a layered style
+   * (`amount` reaches the grain of `gradients/grainy-gradient`). Effects keep their own settings.
+   */
   params?: Record<string, ParamValue>;
   /** Highest pixel density to render at. Lower is faster and cooler. Default 1.5. */
   quality?: number;

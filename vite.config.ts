@@ -33,5 +33,5 @@ export default defineConfig(({ mode }) => ({
     },
   },
   server: { port: 5183, strictPort: true, host: '127.0.0.1' },
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  test: { environment: 'node', include: ['src/**/*.test.ts', 'packages/granients/src/**/*.test.ts'] },
 }));
