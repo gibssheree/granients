@@ -28,7 +28,7 @@ All options are optional. They are the same in all three forms: properties on `c
 | `duration` | number | 10 | Loop length in seconds. |
 | `background` | string | the style's own, or `#0b0b0d` | Hex. |
 | `transparent` | boolean | false | |
-| `params` | object | none | Per-style settings by name. Attribute: JSON. Unknown names are ignored, and values are clamped to their range. |
+| `params` | object | none | Per-style settings by name. Attribute: JSON. Each name goes to the first layer of the style that has a setting by that name, so one object tunes every layer: for `gradients/grainy-gradient`, `{ "warp": 0.5, "amount": 0.2 }` sets the mesh's warp and the grain's amount. When two layers share a name (grainy-gradient's mesh and grain both have `softness`), only the first layer gets it. Effects in `effects` keep their own settings. Unknown names are ignored, and values are clamped to their range. |
 | `quality` | number | 1.5 | Max device-pixel ratio. Canvases bigger than about 2.6 megapixels render smaller and scale up. |
 | `fps` | number | 60 | Frame-rate cap. |
 | `interactive` | boolean | true | Styles that react follow the pointer over the element. When the pointer is idle they move on their own. |

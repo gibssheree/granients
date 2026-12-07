@@ -91,7 +91,7 @@ There are 16 categories: Gradient Styles, Liquid & Organic, Generative Art, Part
 | `interactive` | `interactive="false"` | true | Pointer-reactive styles |
 | `reducedMotion` | `reduced-motion` | `respect` | |
 | `gpu` | `gpu` | `low-power` | |
-| `params` | `params` (JSON) | none | Per-style settings |
+| `params` | `params` (JSON) | none | Per-style settings by name, for every layer of the style. A name two layers share goes to the first. |
 
 You can find the full API in [skill/granients/references/api.md](skill/granients/references/api.md).
 

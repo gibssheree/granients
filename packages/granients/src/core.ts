@@ -1,12 +1,10 @@
 import { Engine, type Scene } from '@/engine/engine';
-import { paletteFromColors } from '@/engine/color';
 import { simulatedInputs, type InputProvider, type Signals } from '@/engine/motion';
-import { sanitizeParams } from '@/engine/params';
 import { hashString } from '@/engine/rng';
-import type { Entry, Layer, ParamValues, Vec2 } from '@/engine/types';
+import type { Entry, ParamValues, Vec2 } from '@/engine/types';
 import { ensureEntry, getEntry, getGenerator } from '@/registry';
-import { layersFromEntry } from '@/state/project';
 import type { GradientController, GradientOptions, SnapshotOptions } from '../types/index';
+import { buildLayers } from './layers';
 
 export const DEFAULT_PRESET = 'gradients/mesh-gradient';
 
@@ -253,25 +251,7 @@ class Gradient implements GradientController {
     const colors = (o.colors ?? []).map(hex).filter((c): c is string => c !== null);
     if (o.colors && colors.length < o.colors.length) this.report(`Colours must be hex, like #ff5f6d. Ignored: ${o.colors.filter((c) => !hex(c)).join(', ')}`);
 
-    const layers: Layer[] = [];
-    const add = (entry: Entry, picture: boolean) => {
-      for (const layer of layersFromEntry(entry)) {
-        const i = layers.length;
-        const gen = getGenerator(layer.generatorId);
-        let next: Layer = { ...layer, id: `gg${this.id}:${i}`, seed: seed + i };
-        if (picture && gen?.palette && colors.length) {
-          const { min, max } = gen.palette;
-          const list = Array.from({ length: Math.min(max, Math.max(min, colors.length)) }, (_, k) => colors[k % colors.length]);
-          next = { ...next, palette: paletteFromColors(list) };
-        }
-        if (picture && i === 0 && gen && o.params) {
-          next = { ...next, params: { ...next.params, ...sanitizeParams(gen.params, o.params as ParamValues) } };
-        }
-        layers.push(next);
-      }
-    };
-    add(base, true);
-    for (const e of effects) add(e, false);
+    const layers = buildLayers(base, effects, { prefix: `gg${this.id}:`, seed, colors, params: o.params as ParamValues | undefined });
 
     const stateful = layers.some((l) => getGenerator(l.generatorId)?.caps.stateful);
     const own = layers[0]?.palette?.stops.map((s) => s.color) ?? [];
