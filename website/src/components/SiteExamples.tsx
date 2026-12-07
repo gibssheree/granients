@@ -23,6 +23,8 @@ const SITES: { name: string; kind: string; page: string; style: string; id: stri
   { name: 'fintech', kind: 'Fintech app', page: 'Pennant · Money', style: 'Grainy Gradient', id: 'gradients/grainy-gradient', colors: ['#03060d', '#061527', '#0a3a44', '#1f8f7a', '#04080f'], ui: (s) => <FintechSite slot={s} /> },
   { name: 'devtool', kind: 'Developer tool', page: 'Quanta · Docs', style: 'Topographic Lines', id: 'waves/topographic-lines', colors: ['#06080d', '#16314f', '#3ddbd9', '#c8fbff'], ui: (s) => <DevSite slot={s} /> },
   { name: 'waitlist', kind: 'Waitlist page', page: 'Orbit · Coming soon', style: 'Lava Lamp', id: 'liquid/lava-lamp', colors: ['#1d0638', '#6a0f58', '#ff3b2f', '#ff9a1f', '#ffe27a'], ui: (s) => <WaitlistSite slot={s} /> },
+  { name: 'restaurant', kind: 'Restaurant', page: 'Sable · Book a table', style: 'Marble Texture', id: 'liquid/marble-texture', colors: ['#1a1614', '#2b2420', '#5a4a3e', '#b08d6a', '#efe3d0'], ui: (s) => <RestaurantSite slot={s} /> },
+  { name: 'photographer', kind: 'Photographer portfolio', page: 'Mara Lind · Photography', style: 'Cloud Simulation', id: 'nature/cloud-simulation', colors: ['#2c5d9e', '#7fa9d8', '#d9e4ef', '#fff1d8'], ui: (s) => <PhotographerSite slot={s} /> },
 ];
 
 export function SiteExamples() {
@@ -49,7 +51,7 @@ export function SiteExamples() {
               <>
                 On whole websites.
                 <br />
-                <span className="text-ink-3">Eight sites, eight styles.</span>
+                <span className="text-ink-3">Ten sites, ten styles.</span>
               </>
             }
           >
@@ -389,6 +391,61 @@ function WaitlistSite({ slot }: { slot: Slot }) {
             <span className="rounded-full bg-[#fff4e0] px-[1.2em] py-[0.65em] font-medium text-[#3a0d2e]">Join the waitlist</span>
           </div>
           <p className={`mt-[1.6cqw] hidden opacity-70 @sm:block ${small}`}>2,481 people are waiting</p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function RestaurantSite({ slot }: { slot: Slot }) {
+  return (
+    <>
+      <Backdrop slot={slot} name="restaurant" />
+      {/* Darker in the middle, so the gold veins stay behind the words rather than through them. */}
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(16_12_10/0.6),transparent_26%),radial-gradient(ellipse_55%_62%_at_50%_55%,rgb(16_12_10/0.8),rgb(16_12_10/0.3))]" />
+      <div className="absolute inset-0 flex flex-col p-[4.2cqw] text-[#efe3d0]">
+        <Nav
+          brand={<span className="font-serif text-[1.35em] font-normal tracking-normal italic">Sable</span>}
+          links={['Menu', 'Wine', 'Private dining']}
+          cta="Reserve"
+          ctaClass="ring-1 ring-[#b08d6a]"
+        />
+        <div className="m-auto flex flex-col items-center text-center">
+          <p className={`tracking-[0.3em] text-[#c9a57f] uppercase ${small}`}>Wood-fired kitchen · Wine bar</p>
+          <p className="mt-[1.2cqw] font-serif text-[12cqw] leading-[0.85] italic">Sable</p>
+          <p className={`mt-[1.6cqw] hidden max-w-[38ch] text-[#efe3d0]/75 @sm:block ${small}`}>Seasonal plates cooked over oak, and a cellar of small‑grower wines.</p>
+          <div className={`mt-[3cqw] flex gap-[1.4cqw] font-medium ${small}`}>
+            <span className="rounded-full bg-[#efe3d0] px-[1.4em] py-[0.7em] text-[#1a1614]">Book a table</span>
+            <span className="rounded-full px-[1.4em] py-[0.7em] ring-1 ring-[#efe3d0]/40">See the menu</span>
+          </div>
+        </div>
+        <p className={`hidden text-center text-[#efe3d0]/60 @md:block ${small}`}>Open Tuesday to Sunday, 6 pm until late</p>
+      </div>
+    </>
+  );
+}
+
+function PhotographerSite({ slot }: { slot: Slot }) {
+  return (
+    <>
+      <Backdrop slot={slot} name="photographer" />
+      {/* A little shade at the top and bottom edges, where the words sit on the picture. */}
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(8_14_26/0.55),rgb(8_14_26/0.12)_24%,transparent_34%,transparent_52%,rgb(8_12_6/0.6))]" />
+      <div className="absolute inset-0 flex flex-col p-[4.2cqw] text-white">
+        <Nav brand="Mara Lind" links={['Work', 'Prints', 'Journal']} cta="Contact" ctaClass="bg-white text-[#10151f]" />
+        <div className="mt-auto flex items-end justify-between gap-[4cqw]">
+          <div>
+            <p className={`opacity-85 ${small}`}>Landscape photographer</p>
+            <p className="mt-[0.8cqw] text-[7cqw] leading-[0.92] font-medium tracking-[-0.045em]">Weather, mostly.</p>
+          </div>
+          <div className={`flex flex-col items-end gap-[1cqw] ${small}`}>
+            <p className="hidden opacity-75 @md:block">Above the clouds, 2026</p>
+            <div className="flex items-center gap-[1.2cqw]">
+              <span className="font-mono opacity-85">01 / 24</span>
+              <span className="grid size-[2.6em] place-items-center rounded-full ring-1 ring-white/45">←</span>
+              <span className="grid size-[2.6em] place-items-center rounded-full bg-white text-[#10151f]">→</span>
+            </div>
+          </div>
         </div>
       </div>
     </>
