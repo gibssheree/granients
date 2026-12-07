@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { SectionHead } from './Chrome';
 import { ArrowRight } from './icons';
+import { LiveGradient } from './LiveGradient';
 import { gsap, MOTION, useGsap } from '../lib/motion';
 import { STUDIO_HREF } from '../lib/site';
 
@@ -49,6 +50,17 @@ const FEATURES: { title: string; note: string; mark: ReactNode }[] = [
   },
 ];
 
+/**
+ * The glow under the screenshot: the package's own aurora, in pale colours on white. The style adds
+ * light to a dark background, so it is drawn on black in the opposite colours and turned over with
+ * CSS (`.studio-aurora` inverts it): black becomes the white page and each veil its pale colour.
+ */
+const AURORA = ['#8fe3d0', '#9fc8ff', '#c3b1ff', '#f5b3de'];
+const opposite = (hex: string) => `#${(0xffffff ^ parseInt(hex.slice(1), 16)).toString(16).padStart(6, '0')}`;
+const AURORA_COLORS = AURORA.map(opposite);
+// Six soft, nearly level veils that fold slowly (`speed` here is the style's own flow; the loop is 20 s).
+const AURORA_PARAMS = { background: '#000000', veils: 6, tilt: -8, folds: 0.6, rays: 0.35, depth: 0.95, intensity: 1.7, speed: 2.5 };
+
 /** The studio, on the home page: what it is, a look at it, and the way in. */
 export function StudioPromo() {
   const root = useRef<HTMLElement>(null);
@@ -82,7 +94,20 @@ export function StudioPromo() {
         </div>
 
         <a href={STUDIO_HREF} className="studio-shot group" aria-label="Open the studio">
-          <span className="studio-glow" aria-hidden="true" />
+          <span className="studio-glow" aria-hidden="true">
+            {/* Slow and cheap: a low-resolution canvas at 30 fps, drawn only while on screen, and a still for reduced motion. */}
+            <LiveGradient
+              preset="light/aurora-lights"
+              colors={AURORA_COLORS}
+              params={AURORA_PARAMS}
+              duration={20}
+              quality={0.35}
+              fps={30}
+              interactive={false}
+              className="studio-aurora"
+              style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}
+            />
+          </span>
           <img
             src="/show/studio-1200.webp"
             srcSet="/show/studio-1200.webp 1200w, /show/studio-2400.webp 2400w"
