@@ -8,6 +8,7 @@ import { SplitChars, SplitWords } from '../components/Split';
 import { Showcase } from '../components/Showcase';
 import { StudioPromo } from '../components/StudioPromo';
 import { Faq } from '../components/Faq';
+import { SiteExamples } from '../components/SiteExamples';
 import { Performance } from '../components/Performance';
 import { ArrowRight, Download } from '../components/icons';
 import { CATEGORY_COUNT, INSTALL, SKILL_ZIP, STYLE_COUNT } from '../lib/site';
@@ -29,6 +30,7 @@ export function Home() {
       {reduced && <Wall />}
       <Statement />
       <Showcase />
+      <SiteExamples />
       <StudioPromo />
       <Frameworks />
       <Performance />
