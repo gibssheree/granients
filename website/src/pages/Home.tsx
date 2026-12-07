@@ -4,7 +4,7 @@ import { LiquidField } from '../components/LiquidField';
 import { CodeBlock, CodeTabs } from '../components/CodeBlock';
 import { CopyCommand } from '../components/Copy';
 import { SectionHead } from '../components/Chrome';
-import { SplitChars, SplitWords } from '../components/Split';
+import { SplitChars } from '../components/Split';
 import { Showcase } from '../components/Showcase';
 import { StudioPromo } from '../components/StudioPromo';
 import { Faq } from '../components/Faq';
@@ -28,7 +28,6 @@ export function Home() {
     <>
       <Intro />
       {reduced && <Wall />}
-      <Statement />
       <Showcase />
       <SiteExamples />
       <StudioPromo />
@@ -57,27 +56,6 @@ function Wall() {
       <Suspense fallback={<div className="h-[440px]" />}>
         <StyleWall />
       </Suspense>
-    </section>
-  );
-}
-
-/** A sentence that lights up word by word as it scrolls through the screen. */
-function Statement() {
-  const root = useRef<HTMLElement>(null);
-  useGsap(root, (mm) => {
-    mm.add(MOTION, () => {
-      gsap.fromTo('.split-w', { opacity: 0.14 }, { opacity: 1, stagger: 0.06, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top 78%', end: 'bottom 60%', scrub: true } });
-    });
-  });
-  return (
-    <section ref={root} aria-label="In short" className="py-32 md:py-48">
-      <div className="wrap">
-        <p className="label mb-8">In short</p>
-        <SplitWords
-          text={`Add one tag, choose from ${STYLE_COUNT} styles and pass in your brand colours. That is the whole setup.`}
-          className="max-w-[24ch] text-[clamp(2rem,4.8vw,4.6rem)] leading-[1.04] font-medium tracking-[-0.038em] text-balance"
-        />
-      </div>
     </section>
   );
 }

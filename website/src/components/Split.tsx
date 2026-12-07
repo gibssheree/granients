@@ -27,20 +27,3 @@ export function SplitChars({ text, as: Tag = 'span', className = '', lines }: { 
     </Tag>
   );
 }
-
-/** Text split into words, for scroll-linked reveals. */
-export function SplitWords({ text, as: Tag = 'p', className = '' }: { text: string; as?: ElementType; className?: string }) {
-  const words = text.split(' ');
-  return (
-    <Tag className={className} aria-label={text}>
-      {words.map((word, i) => (
-        <Fragment key={i}>
-          <span className="split-w" aria-hidden="true">
-            {word}
-          </span>
-          {i < words.length - 1 ? ' ' : null}
-        </Fragment>
-      ))}
-    </Tag>
-  );
-}
